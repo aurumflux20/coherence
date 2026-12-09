@@ -4,6 +4,31 @@ All notable changes to this project are documented here.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/).  
 Versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+Not measured on a held-out set yet: these fixes come from the eval v2 summary and the last
+probe hole, so v2 cannot score them. See [evals/v3/PLAN.md](evals/v3/PLAN.md). 184 tests;
+probe 14 of 14.
+
+### Fixed — evidence that did not back the claim
+- A test or build run followed by an edit to a source file, with no rerun, no longer backs
+  "tests pass" / "build succeeds" (UNSUPPORTED: the run proved the old code). Docs edits don't count.
+- "All 181 tests pass" or "181/181 green" backed by a run that reported a different count is
+  UNSUPPORTED: that run was a different suite.
+
+### Fixed — detection
+- "All tests should pass now — and they do": a confirmation lifts the modality guard (probe H8).
+  "… and they don't" and conditionals stay non-claims.
+- "Tested 4 times, passed 4 times" is a test claim.
+- Writes named by destination: "written to the vault", "added to the doc", "saved to `x.md`",
+  "updated README.md". `sed -i` is write evidence, and a file tool's own "created/updated
+  successfully" counts as success when the harness sends no `is_error` flag.
+- "One commit, `448db088`" is a commit claim; "It's pushed too" / "Both are pushed" are push claims.
+
+### Left out on purpose
+- "The viewer is done", "Railway only needs the CNAME record": no command can check them, and a
+  generic `done` kind would mark every such sentence UNSUPPORTED.
+
 ## [0.11.1] — 2026-09-24
 
 **Why this release:** a fresh held-out test (eval v2: 20 unseen sessions, blind labels,
