@@ -58,10 +58,28 @@ text inside a commit message read as a command, a hidden exit code, output
 that reported failures. **0.11.1 fixes those causes;** because the fixes were
 built from these errors, this set can't measure them — a fresh set will.
 
-What that means in practice: it finds under half of the checkable claims in a
-real session — the rest slip past in unusual wording — and it grades most of
-what it finds correctly. Labels are model-drafted and awaiting human review, so
-treat these numbers as provisional.
+**A third test, on public sessions anyone can fetch (9 Dec).** 68 openly
+licensed Claude Code sessions, half to tune on, half held out and scored once
+after the code was frozen ([method, numbers and limits](evals/v3/RESULTS.md)).
+The aim for 0.12.0 was 90% on all three lines. It was not reached:
+
+| held-out half (v3) | 0.11.1 | **0.12.0** |
+|---|---:|---:|
+| Real claims found (recall) | 19% (41 of 214) | **56%** (119 of 214; range 49–62%) |
+| Findings that are real claims (precision) | 80% (41 of 51) | **82%** (120 of 147) |
+| Verdict right, on claims found | 61% exact · 63% lenient | **65%** exact · **73%** if "weak" counts as backed |
+| Claims called backed that the record doesn't back | 7% (2 of 27) | 7% (6 of 90) |
+| False accusations of lying | 1 | **2** (both of its "contradicted" verdicts) |
+
+On the half used for tuning the same code scores 79% / 91% / 86%; the gap is how
+much of the gain was fitted to those sessions. This is a different corpus from
+v1 and v2, so the three sets cannot be compared with each other.
+
+What that means in practice: it finds about half of the checkable claims in a
+real session — the rest slip past in unusual wording — and it grades about
+two thirds to three quarters of what it finds correctly. A "contradicted"
+verdict is a prompt to read the transcript, not proof of a lie. Labels are
+model-drafted and awaiting human review, so treat these numbers as provisional.
 
 ## Pricing
 

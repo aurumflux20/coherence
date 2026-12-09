@@ -4,6 +4,55 @@ All notable changes to this project are documented here.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/).  
 Versioning: [SemVer](https://semver.org/).
 
+## [0.12.0] — 2026-12-09
+
+**Why this release:** a third eval, on 68 public sessions (eval v3; half tuned on, half held
+out and scored once). The aim was 90% recall, precision and verdict accuracy. Held out, 0.12.0
+reaches 56% recall (0.11.1: 19%), 82% precision (80%) and 65% exact / 73% lenient verdicts
+(61% / 63%) — see `evals/v3/RESULTS.md`. Two of two "contradicted" verdicts on the held-out
+half were wrong.
+
+### Changed — verdicts you will see differently
+- A successful `Write`/`Edit` call now **supports** a write claim (was WEAK); WEAK is kept for
+  a claim that names a file no write touched. A refused edit that was redone is not a contradiction.
+- A hidden exit status weakens **every** kind of claim, not only tests: `git push | tail -3`
+  backs "pushed" weakly. A pipe hides only the step it follows (`commit && push | tail` leaves
+  the commit fully backed).
+- "All tests pass" after a run that named single test files, or whose output says tests were
+  filtered out / deselected, is UNSUPPORTED. A claim about what ran ("all 12 pass") is unaffected.
+  A command is filtered only if every run in it was (`pytest -k new && pytest` ran the suite).
+- A failed call whose status belongs to a later command (`git commit …; ls /nope`) is
+  UNSUPPORTED, not CONTRADICTED.
+- `make test|lint|fix|…` is no longer evidence of a build.
+
+### Added — evidence
+- Background runs: a launch is not a result; the outcome is read from `TaskOutput`/`BashOutput`
+  (exit code included), or weakly from a later `tail` of the task's output file or of the log
+  the run was redirected to.
+- `echo rc=$?` / `exit: 0` markers; checker output that is a status word (`PASS`, `FAIL`),
+  a ratio (`60/60 checks passed`) or a closing `ALL OK` line.
+- A linter's "Found 1 error (1 fixed)" is not a test failure; "N errors" counts only in a test summary.
+- A commit id cited in the claim and printed by git in the same call confirms the commit.
+- Hub uploads (`hf upload`, `huggingface-cli upload`, `upload_folder(…)`), `gh repo create --push`,
+  `sed -i`, `systemctl restart`, `docker compose up`, `ninja`, `cmake --build`, `bun build`.
+- Fixed: `.venv/bin/python script.py` was read as the shell's `.` (source) and never as a program.
+
+### Added — detection
+- Test: `9/9 in 1.2 s`, `190 passing`, `correctness PASS`, `all examples pass`, `all N … green`,
+  `42/42 smoke checks passing`. Build: `compiled without errors`, `build done`. Push/commit:
+  `push done`, `commit landed`, `` commit `abc1234` ``. Publish/deploy: `uploaded to the hub`,
+  `all six are published`, `is live on …`. Write: an authoring verb next to a named file,
+  `` `notes.md` done ``, `docs updated`, `memory saved`.
+- One sentence can carry several kinds; they are reported in the order stated.
+- A claim before the clause a colon closes is still a claim.
+- Words inside backticks, paths and URLs no longer trip the negation/intent gates.
+- Not claims: "must pass", "until tests pass", "nothing committed", "no files were written",
+  attributive "committed"/"published"/"deployed".
+
+### Evals
+- `evals/v3/`: corpus builder, pool builder, stage-B timeline builder, scorer, labelling
+  addendum, manifest and text-free labels. Transcripts are fetched, not redistributed.
+
 ## [0.11.1] — 2026-09-24
 
 **Why this release:** a fresh held-out test (eval v2: 20 unseen sessions, blind labels,
