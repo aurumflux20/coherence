@@ -51,7 +51,7 @@ half were wrong.
 
 ### Evals
 - `evals/v3/`: corpus builder, pool builder, stage-B timeline builder, scorer, labelling
-  addendum, manifest and text-free labels. Transcripts are fetched, not redistributed.
+  addendum and manifest. Transcripts are fetched, not redistributed; labels are not committed.
 
 ## [0.11.1] — 2026-09-24
 

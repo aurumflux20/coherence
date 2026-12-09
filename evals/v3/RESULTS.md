@@ -49,8 +49,10 @@ redistributed: `manifest.json` lists each file's dataset, path, licence and sha2
   per-item detail for the test split.
 - **Sealing:** test sentences, labels and errors were never read during development; only
   the aggregate numbers below were produced, once per version, after the code was frozen.
-- Labels without session text are committed (`labels[AB]-*-part-all.jsonl`); with the
-  transcripts fetched, `python evals/score_v3.py test --outside-pool 6351` reproduces the table.
+- **Not reproducible from the repo alone.** The labels are not committed: the repo's ignore
+  rule keeps every eval `.jsonl` out, and that rule was left as it is. With the transcripts
+  fetched and the label files placed in `evals/v3/`, `python evals/score_v3.py test
+  --outside-pool 6351` reproduces the table.
 
 ## Numbers — test split (held out, scored once)
 
