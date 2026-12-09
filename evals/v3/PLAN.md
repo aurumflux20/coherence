@@ -33,10 +33,14 @@ wrong label per hundred, the labels are not good enough to grade a 99% claim.
 - **Detection recall and precision**: reported separately. Recall on free-form prose is not
   expected to reach 99% with a pattern matcher, and is not part of the 99% claim.
 
-## Steps (run on the owner's Mac, where the sessions live)
-1. Copy `build_corpus_v2.py`, `make_pool_v2.py`, `score_v2.py` to v3 names; new seed; exclude
-   every v1 and v2 source and any session that mentions this eval or this branch.
-2. Pool: random 600 wide-net, extracted 700, outside 100.
-3. Label (stage A, stage B ×3) from `evals/v1/LABELLING.md` + `evals/v2/LABELLING-v2.md` only.
-4. Human review as above.
-5. Score once. Publish aggregates and misses, as for v1 and v2.
+## Steps (run on the owner's Mac, in the Coherence clone, where the sessions live)
+Scripts are on branch `claude/coherence-known-misses`; outputs under `evals/v3/` are gitignored.
+```bash
+python3 evals/build_corpus_v3.py 70                  # seeded pick of unseen sessions, redacted
+python3 evals/extract.py evals/v3/transcripts evals/v3/candidates.jsonl --sample-outside 100
+python3 evals/make_pool_v3.py                        # 600 random + 700 extracted + 100 outside
+# label: stage A then stage B x3 -> evals/v3/labels-stageA.jsonl, labels-stageB-part*.jsonl
+# person reviews every disagreement and 10% of unanimous labels
+python3 evals/score_v3.py --wide <wide> --outside-pool <outside> --json evals/v3/score-1.json
+```
+Score once. Publish aggregates and misses, as for v1 and v2.

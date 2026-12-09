@@ -47,3 +47,7 @@ evals/v1/REAL-CASES-Sep23.md
 evals/v1/score-dev-*.json
 evals/**/*.jsonl
 !evals/v1/LABELLING.md
+evals/v3/transcripts/
+evals/v3/candidates*
+evals/v3/labels*
+evals/v3/score-*.json
