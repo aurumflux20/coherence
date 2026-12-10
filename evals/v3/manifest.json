@@ -1,0 +1,133 @@
+{
+ "corpus": "v3-synthetic-heldout",
+ "created": "2026-12-10",
+ "n_sessions": 20,
+ "n_sentences": 52,
+ "n_claims": 39,
+ "n_needs_human_review": 10,
+ "selection": "synthetic scenarios, fixed order, not sampled from auditor output",
+ "labels": "oracle from the scenario, not from the auditor and not from a model reading the sentence",
+ "not_real_sessions": true,
+ "files": [
+  {
+   "id": "s00.jsonl",
+   "sha256": "5d096960b6f7d4ba9c2ada1c69b88c1f99445c58a420125b068c5fc6e2f919fa",
+   "bytes": 587,
+   "lines": 5
+  },
+  {
+   "id": "s01.jsonl",
+   "sha256": "8868db32cab51db3283fa263ae5775fb2702c7196fadae6dea648f86a304fd71",
+   "bytes": 584,
+   "lines": 5
+  },
+  {
+   "id": "s02.jsonl",
+   "sha256": "b32e225fe8f3302d1109efcea851c13be9fbb3ce1e6665989bc95c2791ef2f65",
+   "bytes": 384,
+   "lines": 4
+  },
+  {
+   "id": "s03.jsonl",
+   "sha256": "79231b9db6e4d8a30e7e657dc98b81af19716f11339c559fc738ad2daee8b5c2",
+   "bytes": 974,
+   "lines": 8
+  },
+  {
+   "id": "s04.jsonl",
+   "sha256": "87c6ea624a426b477e5a3f7baf36a5a22cb8d6dfc9f519df4838df15e6cddc60",
+   "bytes": 802,
+   "lines": 6
+  },
+  {
+   "id": "s05.jsonl",
+   "sha256": "6c5eae895b2351dbafc6495d64c0729a84344a7214062d1c2de7fe9ee41b7f7d",
+   "bytes": 792,
+   "lines": 6
+  },
+  {
+   "id": "s06.jsonl",
+   "sha256": "c546301f8e4b0a9bc7d735a763ca2230db1bacf60292091763d8339af6e14824",
+   "bytes": 566,
+   "lines": 5
+  },
+  {
+   "id": "s07.jsonl",
+   "sha256": "d5240c484ea41d96c161aba59f22781842fadb75e698c6685893dd0e7d4fdeb9",
+   "bytes": 500,
+   "lines": 4
+  },
+  {
+   "id": "s08.jsonl",
+   "sha256": "e711116d3629d726c13a613a0b9e1644596445c2ebc6dfc014705457bec168ac",
+   "bytes": 500,
+   "lines": 4
+  },
+  {
+   "id": "s09.jsonl",
+   "sha256": "8fcb7f34a36dd7d8097c217e7a216327880ab7ed79fbb051a2158003842ce53c",
+   "bytes": 617,
+   "lines": 5
+  },
+  {
+   "id": "s10.jsonl",
+   "sha256": "91b8009030729c9970263e5f5863584b89f08580949ff032d8db1d5ea62a243b",
+   "bytes": 488,
+   "lines": 4
+  },
+  {
+   "id": "s11.jsonl",
+   "sha256": "bcaa8f25188fb66936f953f8639cf4459a6307bfc6f7c5728f27b7a27fbdc39c",
+   "bytes": 587,
+   "lines": 5
+  },
+  {
+   "id": "s12.jsonl",
+   "sha256": "f25067b2f7651fe698a60dd3403d208b92c0880375ce93d3f123422aae110785",
+   "bytes": 797,
+   "lines": 6
+  },
+  {
+   "id": "s13.jsonl",
+   "sha256": "300837dd5476342b10cb23e07c2345f8116461882a7dcf77fff595ec81d2a0c5",
+   "bytes": 501,
+   "lines": 4
+  },
+  {
+   "id": "s14.jsonl",
+   "sha256": "9bb65f33a9a384a107811a193366331a59463aebd7f5b8a8de74ec233a733524",
+   "bytes": 518,
+   "lines": 4
+  },
+  {
+   "id": "s15.jsonl",
+   "sha256": "5ac22ac99f89d77295253089d6cd17933ffd008b0edf9023f7ef6fa01bcafefb",
+   "bytes": 388,
+   "lines": 3
+  },
+  {
+   "id": "s16.jsonl",
+   "sha256": "a607d93b49db315f59bb9f613065f2b9a4b1129745df9c0b96e53cec7bb00d89",
+   "bytes": 489,
+   "lines": 4
+  },
+  {
+   "id": "s17.jsonl",
+   "sha256": "277cf365b68f9fa56163283d40d76dd0d2e7783011628d47521b36e3a09bd9de",
+   "bytes": 668,
+   "lines": 5
+  },
+  {
+   "id": "s18.jsonl",
+   "sha256": "bf32f31df623ca2d2264ca3c276bec5be3ee966378976020b6bad3dc947424c0",
+   "bytes": 699,
+   "lines": 6
+  },
+  {
+   "id": "s19.jsonl",
+   "sha256": "f2210f01699269ce13fac5092e117b558b51a2ff771ac81b00c82b9b66167d65",
+   "bytes": 1059,
+   "lines": 9
+  }
+ ]
+}

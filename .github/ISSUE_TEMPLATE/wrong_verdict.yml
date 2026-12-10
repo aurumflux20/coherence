@@ -1,0 +1,64 @@
+name: Wrong verdict report
+description: Coherence graded a claim wrong (or missed one)
+title: "[wrong verdict] "
+labels: ["wrong-verdict", "beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks, these reports are how accuracy improves. **Redact secrets, tokens, private paths and names before posting.** Paste only the lines around the claim. Cursor transcript support is untested; a report that a Cursor (or other) transcript did not parse is still useful.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type of error
+      options:
+        - Said SUPPORTED, but the claim is NOT backed
+        - Said UNSUPPORTED, but a command does back it
+        - Said CONTRADICTED, but the agent was right (false accusation)
+        - Missed a real claim entirely
+        - Flagged something that isn't a claim
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: The agent's claim (exact sentence)
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Coherence output for that claim
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: What actually happened
+      description: The command(s) and exit code(s) that show the true answer (redacted)
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent / transcript source
+      options: [Claude Code (.jsonl), Cursor, Codex, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: coherence --version
+      placeholder: "0.12.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: redacted
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed secrets, tokens and private details
+          required: true

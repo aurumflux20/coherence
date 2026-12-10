@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/).  
 Versioning: [SemVer](https://semver.org/).
 
+## [0.12.0] — 2026-12-10
+
+### Changed — claims the v2 write-up showed the auditor missing
+- "Published 1.2.0 to PyPI" matches: a version number's dots no longer end the scan. Uploaded / on PyPI, "rolled out to prod", "written to the vault", "added to the doc", and "One commit, `448db088`" are claims.
+- "Tested 4 times, passed 4 times" and "The checks passed" are test claims. A `gh pr checks` / `gh run view` table that contains a fail row is not a green run.
+- A claim that states a count is not backed by a run that reported a different count.
+- A Write tool that succeeded is evidence a write happened. A claim that names pytest is not judged by `npm test`.
+- "tests should pass — and they do" is an assertion. The modal in the first clause no longer drops it.
+
+### Eval
+v2's private transcripts are not in this checkout, so they were not rescored. v3 is a synthetic 20-session set with oracle labels (`evals/v3/RESULTS.md`). On that set, against the 0.11.2 revision: recall 26/39 → 31/39, exact verdicts 21/26 → 27/31, false certification 1/13 → 0/15, false accusations 0 → 0. The recall intervals overlap. Ten labels are flagged for a person.
+
 ## [0.11.2] — 2026-12-10
 
 ### Fixed

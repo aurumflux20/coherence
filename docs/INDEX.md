@@ -3,6 +3,7 @@
 | Doc | Purpose |
 |-----|---------|
 | [../README.md](../README.md) | Start here |
+| [BETA-GUIDE.md](BETA-GUIDE.md) | Try an audit and report a wrong verdict |
 | [320IQ.md](320IQ.md) | One law, two fields |
 | [CI.md](CI.md) | prove-cmd / check / PR badge |
 | [HEALTH.md](HEALTH.md) | Scheduled health + what “self-heal” means |
