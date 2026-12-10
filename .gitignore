@@ -46,4 +46,9 @@ evals/v1/labels.jsonl
 evals/v1/REAL-CASES-Sep23.md
 evals/v1/score-dev-*.json
 evals/**/*.jsonl
+
+# Generated from private v2 labels. The blank template stays tracked.
+evals/human-review/coherence-v2-label-review.xlsx
+evals/human-review/coherence-v2-label-review.csv
+evals/human-review/baseline-model-labels-score.json
 !evals/v1/LABELLING.md

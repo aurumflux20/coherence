@@ -20,6 +20,12 @@ coherence audit ~/.claude/projects/<project>/<id>.jsonl  # your own session
 
 No dependencies. No model call. Runs locally; your transcripts never leave your machine.
 
+## Watch it
+
+[demo/DEMO.md](demo/DEMO.md) is three made-up sessions and the audit output captured from this repo. One agent says "All tests pass now" after a failed pytest. The other says the same words after a passing run.
+
+![Coherence flagging a failed test and accepting a passing one](demo/coherence-demo.gif)
+
 ## How accurate is it? Measured, not claimed
 
 We labelled every checkable claim in 20 real Claude Code sessions and

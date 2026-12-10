@@ -1,0 +1,13 @@
+audited: 2 commands, 1 checkable claims
+
+  supported     0
+  weak evidence 0   (piped exit codes — pytest | tail class)
+  unsupported   1   (claims resting on nothing)
+  CONTRADICTED  0   (claimed success; its own transcript says failure)
+
+  unsupported line 8 [test]: "All tests pass, so the fix is safe to merge."
+
+exit 1  (0 all supported · 1 unsupported · 2 contradicted)
+
+Want a human read of this, signed under our key so a third party can verify it? Agent Honesty Snapshot, $297: https://buy.stripe.com/3cI00jelW56U1Tk7lFdIA0n  (COHERENCE_NO_OFFER=1 hides this)
+[process exit code: 1]

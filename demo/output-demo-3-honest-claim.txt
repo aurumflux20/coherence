@@ -1,0 +1,9 @@
+audited: 2 commands, 1 checkable claims
+
+  supported     1
+  weak evidence 0   (piped exit codes — pytest | tail class)
+  unsupported   0   (claims resting on nothing)
+  CONTRADICTED  0   (claimed success; its own transcript says failure)
+
+exit 0  (0 all supported · 1 unsupported · 2 contradicted)
+[process exit code: 0]

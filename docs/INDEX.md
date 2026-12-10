@@ -3,6 +3,7 @@
 | Doc | Purpose |
 |-----|---------|
 | [../README.md](../README.md) | Start here |
+| [../demo/DEMO.md](../demo/DEMO.md) | 30-second live demo and the captured audit output |
 | [320IQ.md](320IQ.md) | One law, two fields |
 | [CI.md](CI.md) | prove-cmd / check / PR badge |
 | [HEALTH.md](HEALTH.md) | Scheduled health + what “self-heal” means |
