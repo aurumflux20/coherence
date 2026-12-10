@@ -22,11 +22,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install the test runner the gate will execute
+        run: python -m pip install pytest
+
       - name: Proof gate (the shipped action, from this very commit)
         uses: ./
         with:
           prove: |
-            python -m unittest discover -s tests -q
+            python3 -m pytest -q --tb=short
             python storm.py
 
       - name: Upload report

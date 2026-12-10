@@ -31,12 +31,12 @@ python3 -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 python -m coherence law
-python -m unittest discover -s tests -v
+python -m pytest -q --tb=short
 ```
 
 ## PR checklist
 
-- [ ] Tests pass: `python -m unittest discover -s tests -v`
+- [ ] Tests pass: `python -m pytest -q --tb=short`
 - [ ] Demo still works: `python -m coherence demo`
 - [ ] No empty `next` / no empty “proven” without evidence
 - [ ] No secrets, tokens, or personal paths

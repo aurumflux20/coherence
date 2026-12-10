@@ -154,11 +154,13 @@ def scope_transcript(path: Path | str) -> Scope:
                         s.files.add(p)
 
     # file-writing TOOL calls (Write/Edit) are recorded structurally, not by regex
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
         for raw in f:
             try:
                 d = json.loads(raw)
             except Exception:
+                continue
+            if not isinstance(d, dict):
                 continue
             msg = d.get("message") or {}
             for c in (msg.get("content") or []) if isinstance(msg.get("content"), list) else []:

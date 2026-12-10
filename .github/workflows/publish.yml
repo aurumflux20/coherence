@@ -1,5 +1,6 @@
 # Publishes to PyPI via Trusted Publishing (OIDC) — no token stored anywhere,
 # in this repo or on PyPI. Fires when a version tag is pushed.
+# Tests run, and the tag is checked against the package version, before any upload.
 name: Publish to PyPI
 
 on:
@@ -11,7 +12,53 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          pip install -e ".[dev]"
+      - name: Unit tests
+        run: python -m pytest -q --tb=short
+      - name: Law smoke
+        run: python -m coherence law
+      - name: Storm proof (hostile)
+        run: python storm.py
+
+  verify-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag matches the package version
+        run: |
+          python - << 'PY'
+          import os, sys, tomllib
+          ref = os.environ.get("GITHUB_REF", "")
+          name = os.environ.get("GITHUB_REF_NAME", "")
+          with open("pyproject.toml", "rb") as f:
+              version = tomllib.load(f)["project"]["version"]
+          expected = f"v{version}"
+          if not ref.startswith("refs/tags/"):
+              sys.exit(
+                  f"refusing to publish from {ref or 'an unknown ref'}; "
+                  f"push the tag {expected}")
+          if name != expected:
+              sys.exit(
+                  f"tag {name} does not match package version {version} "
+                  f"(expected {expected})")
+          print(f"tag {name} matches package version {version}")
+          PY
+
   build:
+    needs: [test, verify-version]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

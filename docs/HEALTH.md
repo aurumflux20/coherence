@@ -9,7 +9,7 @@ How do we know Coherence is still healthy tomorrow, not only on the day we shipp
 | Check | When | Command |
 |-------|------|---------|
 | Law smoke | every PR + daily | `python -m coherence law` |
-| Unit tests | every PR + daily | `unittest discover` |
+| Unit tests | every PR + daily | `python -m pytest -q` |
 | Storm proof | every PR + daily | `python storm.py` |
 | Full health | daily schedule + manual | `python -m coherence health` |
 | Evolution chain | if memory file given | `--memory path` |

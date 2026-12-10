@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/).  
 Versioning: [SemVer](https://semver.org/).
 
+## [0.11.2] — 2026-12-10
+
+### Fixed
+- A transcript line that is valid JSON but not an object (`[1,2,3]`, `42`, `"str"`, `null`) no longer crashes the audit. Odd lines are skipped, as the parser's docstring says.
+- A claim that names a project is matched to runs in that project. A later failure in a different project is not a lie, and when projects disagree and the claim names none the verdict is unsupported.
+- Evidence lookup is linear in the length of the session. The old scan re-checked every earlier command for every claim.
+- Likely secrets in command text (`Authorization: Bearer …`, `API_KEY=…`, `sk-live-…`) are redacted before they are printed or written into a session file.
+- Transcripts saved with a UTF-8 BOM no longer lose their first line (`utf-8-sig`).
+- A test run is stale once code changes after it (Write, Edit, or `sed -i`). The old green or red result is unsupported, not a lie and not proof.
+- CI runs `pytest`, which includes the tamper-detection tests `unittest discover` never collected. Python 3.13 is on the matrix. The publish workflow runs the tests and refuses to upload unless the tag matches the package version.
+
 ## [0.11.1] — 2026-09-24
 
 **Why this release:** a fresh held-out test (eval v2: 20 unseen sessions, blind labels,
