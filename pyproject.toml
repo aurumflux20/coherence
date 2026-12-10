@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coherence-check"
-version = "0.11.1"
+version = "0.11.2"
 description = "Your AI agent says the work is done. Coherence makes it prove it — evidence, not claims, with tamper-evident CI sessions."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -30,6 +30,7 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Quality Assurance",
   "Topic :: Security",
   "Typing :: Typed",
@@ -37,7 +38,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = []
+dev = ["pytest>=7"]
 attest = ["cryptography>=42"]
 
 [project.urls]

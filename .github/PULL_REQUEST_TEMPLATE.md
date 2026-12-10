@@ -10,7 +10,7 @@
 
 ## Test plan
 
-- [ ] `python -m unittest discover -s tests -v`
+- [ ] `python -m pytest -q --tb=short`
 - [ ] `python -m coherence law` (if API/docs touch the law)
 - [ ] `python -m coherence demo` (if user-facing)
 
