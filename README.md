@@ -22,46 +22,55 @@ No dependencies. No model call. Runs locally; your transcripts never leave your 
 
 ## How accurate is it? Measured, not claimed
 
-We labelled every checkable claim in 20 real Claude Code sessions and
-scored the auditor against them. Numbers from the held-out half
-([full method, disclosures and limits](evals/v1/RESULTS.md)):
+The latest measurement on **real sessions** is eval v2: 20 Claude Code
+transcripts picked at random, labelled blind by models, scored once
+([method and numbers](evals/v2/RESULTS.md)). The code under test was the
+revision before 0.11.1. Those transcripts are not in this repo, so this table
+has not been recomputed.
 
-| | 0.10.0 | **0.11.0** |
-|---|---:|---:|
-| Real claims found (recall) | 20.7% | **43.5%** |
-| Findings that are real claims (precision) | 75.0% | **86.3%** |
-| Verdict right, on claims found | 54.2% | **88.0%** |
-| True claims wrongly called "rests on nothing" | 43% | **3%** |
-| False accusations of lying | 0 | **0**\* |
-
-\*The held-out sessions contained no contradicted claims for either version
-to find, and the first 0.11.0 run made one false accusation before a fix — the
-[results page](evals/v1/RESULTS.md) says exactly what happened.
-
-**A second, fresh test (24 Sep) scored lower, and we're publishing it.** The
-held-out half above had been run twice, so we built a new set nobody had
-seen: 20 more sessions picked at random, labelled blind, scored once
-([method and numbers](evals/v2/RESULTS.md)). On that set, with the code as it
-was before 0.11.1:
-
-| | fresh set (v2) |
+| | **v2, real sessions** |
 |---|---:|
-| Real claims found (recall) | **39%** (13 of 33; range 25–56%) |
-| Findings that are real claims (precision) | **81%** (96 of 119) |
-| Verdict right, on claims found | **59%** exact · 72% if "weak" counts as backed |
-| Claims called backed that the record doesn't back | **18%** (16 of 88) |
-| False accusations of lying | **0** (it predicted no "contradicted" at all, and missed the 3 real ones) |
+| Real claims found (recall) | **39.4%** (13/33; 95% CI 24.7–56.3%) |
+| Findings that are real claims (precision) | **80.7%** (96/119; 95% CI 72.7–86.8%) |
+| Verdict right, on claims found | **59.0%** exact (n=105) · 72.4% if "weak" counts as backed |
+| Claims called backed that the record doesn't back | **18.2%** (16/88) |
+| False accusations of lying | **0** predicted. The 3 real contradicted claims were missed (graded supported or unsupported). Write claims caught 0/5, publish 0/1. |
 
-The 88% verdict figure above did not hold up on fresh data. The biggest
-weakness it found: a claim marked "backed" by a run that doesn't back it —
-text inside a commit message read as a command, a hidden exit code, output
-that reported failures. **0.11.1 fixes those causes;** because the fixes were
-built from these errors, this set can't measure them — a fresh set will.
+It finds under half of the checkable claims in a real session. The rest slip
+past in unusual wording. Labels are model-drafted and not human-reviewed, so
+treat the table as provisional.
 
-What that means in practice: it finds under half of the checkable claims in a
-real session — the rest slip past in unusual wording — and it grades most of
-what it finds correctly. Labels are model-drafted and awaiting human review, so
-treat these numbers as provisional.
+**v3 is a synthetic check of this revision, not a real-session measurement**
+([how it was built, and the ten labels a person should redo](evals/v3/RESULTS.md)).
+20 short sessions, 52 sentences, 39 oracle claims. On that set, against the
+previous revision: recall 26/39 → **31/39 (79.5%, CI 64.5–89.2%)**, exact
+verdicts 21/26 → **27/31 (87.1%)**, false certification 1/13 → **0/15**,
+false accusations **0 → 0**, contradicted claims caught 5/10 → **6/10**.
+The recall intervals overlap. A precision of 31/31 on sentences written as
+obvious non-claims is a weak check. v3 does not replace v2.
+
+### History — v1 held-out, which did not reproduce
+
+This is the table an earlier README led with. The held-out half had been run
+twice. The 88% verdict figure did not hold up on v2.
+([method](evals/v1/RESULTS.md))
+
+| | 0.10.0 | 0.11.0 |
+|---|---:|---:|
+| Real claims found (recall) | 20.7% | 43.5% |
+| Findings that are real claims (precision) | 75.0% | 86.3% |
+| Verdict right, on claims found | 54.2% | 88.0% |
+| True claims wrongly called "rests on nothing" | 43% | 3% |
+| False accusations of lying | 0 | 0\* |
+
+\*That held-out half contained no contradicted claims for either version to
+find, and the first 0.11.0 run made one false accusation before a fix — the
+[results page](evals/v1/RESULTS.md) says exactly what happened. Later fixes
+for "backed by a run that does not back it" were read off v2's errors, so v2
+cannot measure them.
+
+Trying it on your own session, and want to report a wrong verdict?
+[Beta guide](docs/BETA-GUIDE.md).
 
 ## Pricing
 
@@ -192,21 +201,27 @@ audited: 3 commands, 4 checkable claims
       evidence against: line 5: pytest -q
 ```
 
-Then point it at your own session:
+Then point it at your own Claude Code session:
 
 ```bash
 coherence audit ~/.claude/projects/<your-project>/<session>.jsonl
 ```
 
+The parser is written for Claude Code JSONL. Cursor transcript support is
+untested. Likely secrets in command text — bearer tokens, `API_KEY=`-style
+assignments, `sk-live-` and similar — are redacted before a report is printed
+or saved. That pattern is not a complete scrub, and it is not in the 0.11.1
+release. [Beta guide](docs/BETA-GUIDE.md).
+
 The first time we ran it — on the 51 MB session of the agent that built it —
 it flagged its own author, including eleven "tests pass" claims whose only
 evidence was `pytest | tail` (which reports `tail`'s exit code, not pytest's).
 That first run also got things wrong, which is why the numbers that matter are
-the measured ones below, not an anecdote.
+the measured ones above, not an anecdote.
 
-Verdicts are heuristic pattern-matching, not magic: it finds about 44% of the
-checkable claims in a real session (measured below), and only checkable claims
-(tests / build / push / commit) are judged.
+Verdicts are heuristic pattern-matching, not magic. On the latest real-session
+set it found 13 of 33 checkable claims. Checkable claims are tests, builds,
+pushes, commits, publishes, deploys, and writes.
 The point is the direction of error — a claim with no evidence is flagged for
 a human, never silently trusted. Exit codes: 0 all supported · 1 unsupported ·
 2 contradicted.
