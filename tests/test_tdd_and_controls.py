@@ -38,3 +38,17 @@ def test_named_run_confirming_is_a_claim():
 
 def test_nothing_adjective_published_is_not_a_claim():
     assert sentence_claims("Nothing personal was published to the package registry.")[0] == []
+
+
+def test_negation_is_judged_on_the_claim_clause():
+    # 0.12.0 read _NOT_AN_ASSERTION[1] as the negation pattern after a new
+    # pattern was inserted at index 1, so any earlier negation killed a claim.
+    from coherence.audit.transcript import _NOT_AN_ASSERTION
+    assert _NOT_AN_ASSERTION[1].search("failing")
+    assert sentence_claims("The tests were failing, but they all pass now.")[0] == ["test"]
+    assert sentence_claims("The tests do not all pass yet.")[0] == []
+
+
+def test_confirmed_modality_is_a_claim():
+    assert sentence_claims("All tests should pass now - and they do.")[0] == ["test"]
+    assert sentence_claims("All tests should pass now - and they don't.")[0] == []

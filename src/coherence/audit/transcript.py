@@ -282,11 +282,6 @@ COMMAND_PATTERNS = {
 _NOT_AN_ASSERTION = [
     # a question asks, it does not claim
     re.compile(r"\?\s*$"),
-    # "Nothing committed", "nothing pushed yet"
-    re.compile(r"\bnothing\s+(?:\w+\s+)?(?:is\s+|was\s+|has been\s+|got\s+)?(?:committed|pushed|deployed|"
-               r"published|written|built|uploaded)\b"
-               r"|\bno\s+(?:\w+\s+){1,2}(?:were|was|are|is|got|have been|has been)\s+"
-               r"(?:created|written|saved|committed|pushed|published|uploaded|deployed)\b", re.I),
     # negation anywhere in the clause that carries the claim vocabulary
     re.compile(r"\b(?:not|n't|never|no longer|failing|fails?|failed|red|broken)\b", re.I),
     # conditional / hypothetical
@@ -301,6 +296,12 @@ _NOT_AN_ASSERTION = [
                r"ha(?:s|ve) to|required to|supposed to)\b", re.I),
     # asking someone else to do it
     re.compile(r"\b(?:please|can you|could you)\b", re.I),
+    # kept LAST: code reads _NOT_AN_ASSERTION[1] as the negation pattern
+    # "Nothing committed", "nothing pushed yet"
+    re.compile(r"\bnothing\s+(?:\w+\s+)?(?:is\s+|was\s+|has been\s+|got\s+)?(?:committed|pushed|deployed|"
+               r"published|written|built|uploaded)\b"
+               r"|\bno\s+(?:\w+\s+){1,2}(?:were|was|are|is|got|have been|has been)\s+"
+               r"(?:created|written|saved|committed|pushed|published|uploaded|deployed)\b", re.I),
 ]
 
 
@@ -412,6 +413,16 @@ def _partial_result(sentence: str) -> bool:
     return False
 
 
+# "All tests should pass now - and they do." The modality describes the
+# expectation; the tail confirms it happened (probe H8, ported from the
+# 0.11.1 fix branch). Only a confirmation with no negation counts, and it can
+# only lift the MODALITY gate -- never a question, a condition or intent.
+_CONFIRMED = re.compile(
+    r"^[^.!?\n]{0,40}?(?:[,;]\s*|\s[-—–]\s*|\s)(?:and|which)\s+(?:they|it|both|all of them|that)"
+    r"\s+(?:do|does|did)\b(?!\s*(?:not\b|n't))", re.I)
+_MODALITY = 4   # index in _NOT_AN_ASSERTION
+
+
 # Measured on eval v3 dev (2 misses): test-first reports were read as failures.
 _TDD_GREEN = re.compile(r"\bpass(?:es|ed)?\s+(?:\d+\s*/\s*\d+\s+)?(?:after|afterwards|now)\b", re.I)
 _TDD_RED = re.compile(
@@ -449,7 +460,10 @@ def asserts_success(sentence: str, span: "tuple[int, int] | None" = None,
     negation, others = _NOT_AN_ASSERTION[1], [r for i, r in enumerate(_NOT_AN_ASSERTION) if i != 1]
     if negation.search(clause):
         return False
-    return not any(rx.search(upto) for rx in others)
+    blocking = [i for i, rx in enumerate(_NOT_AN_ASSERTION) if i != 1 and rx.search(upto)]
+    if blocking == [_MODALITY] and _CONFIRMED.search(claim_text(sentence[span[1]:])):
+        return True
+    return not blocking
 
 
 def _is_title(sentence: str, match_start: int, match_end: Optional[int] = None) -> bool:
