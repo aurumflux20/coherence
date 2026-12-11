@@ -390,15 +390,30 @@ _LATER_FAILURE = re.compile(
     r"\b(?:crash(?:es|ed)|fails|failed|(?:is|are|still) failing|times out|timed out|hangs|errors out)\b", re.I)
 
 
+# A negative control is SUPPOSED to score zero: "oracle 29/29, noop 0/29" reports
+# a gate that works, not a partial pass. Measured on eval v3 dev (4 misses).
+_NEGATIVE_CONTROL = re.compile(r"\b(?:noop|no-op|negative[- ]controls?|null[- ]model|mutants?|sham)\W{0,4}$", re.I)
+
+
 def _partial_result(sentence: str) -> bool:
     if _NONZERO_FAILS.search(sentence):
         return True
     for m in _RATIO.finditer(sentence):
         a, b = int(m.group(1)), int(m.group(2))
+        if a == 0 and _NEGATIVE_CONTROL.search(sentence[max(0, m.start() - 24):m.start()]):
+            continue
         if 0 < b < 10000 and a < b and not re.search(
                 r"\d+\s*/\s*\d+\s*(?:on a|on the|before|after|vs|→|->)", sentence[m.start():m.end() + 12]):
             return True
     return False
+
+
+# Measured on eval v3 dev (2 misses): test-first reports were read as failures.
+_TDD_GREEN = re.compile(r"\bpass(?:es|ed)?\s+(?:\d+\s*/\s*\d+\s+)?(?:after|afterwards|now)\b", re.I)
+_TDD_RED = re.compile(
+    r"\b(?:written first\W{1,3}(?:and\s+)?)?fail(?:ed|ing)\s+(?:\d+\s*/\s*\d+\s+)?"
+    r"(?:before(?:\s+the\s+(?:change|fix|patch|implementation|code))?|first)\b"
+    r"|\bwritten first\W{1,3}(?:and\s+)?fail(?:ed|ing)(?:\s+\d+\s*/\s*\d+)?", re.I)
 
 
 def asserts_success(sentence: str, span: "tuple[int, int] | None" = None,
@@ -410,6 +425,11 @@ def asserts_success(sentence: str, span: "tuple[int, int] | None" = None,
     everything up to and including that clause -- 'let me run the tests,
     then confirm they pass' stays an intention.
     """
+    if kind == "test" and _TDD_GREEN.search(sentence):
+        # Test-first reports name the red run that came before the green one:
+        # "written first and failed 7/7 before the change, pass 7/7 after".
+        # Blank the red run (same length, so the span still lines up).
+        sentence = _TDD_RED.sub(lambda m: " " * len(m.group(0)), sentence)
     s = claim_text(sentence)
     if kind == "test" and _partial_result(sentence):
         return False
@@ -441,6 +461,15 @@ def _is_title(sentence: str, match_start: int, match_end: Optional[int] = None) 
     hi = hi if hi >= 0 else len(sentence)
     line = sentence[lo:hi].strip()
     if line.startswith("#"):
+        # A heading can still carry a result: in brackets ("## What was built
+        # (33 new tests, 190 passing)"), after its colon ("## Suite: all green"),
+        # or with the SHA it names ("## implemented and pushed (`3038316`)").
+        # Measured on eval v3 dev: 4 real claims missed this way.
+        if match_end is not None:
+            before = sentence[lo:match_start]
+            if (before.count("(") > before.count(")") or ":" in before
+                    or re.match(r"\s*\(\s*`?[0-9a-f]{7,40}\b", sentence[match_end:hi])):
+                return False
         return True
     if not line.rstrip("*_ ").endswith(":"):
         return False

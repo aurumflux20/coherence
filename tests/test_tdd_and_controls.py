@@ -1,0 +1,31 @@
+from coherence.audit.transcript import sentence_claims
+
+
+def test_test_first_report_is_a_claim():
+    s = "Tests were written first and failed 7/7 before the change, pass 7/7 after; full suite 130 passed."
+    assert sentence_claims(s)[0] == ["test"]
+    assert sentence_claims("13 new tests (written first, failed 13/13, pass after), full suite 143 passed.")[0] == ["test"]
+
+
+def test_red_run_alone_is_not_a_claim():
+    assert sentence_claims("The new tests failed 7/7 before the change.")[0] == []
+    assert sentence_claims("Tests failed first and still fail.")[0] == []
+
+
+def test_negative_control_at_zero_is_not_partial():
+    assert sentence_claims("Both modes green: oracle 29/29 tests pass, noop 0/29.")[0] == ["test"]
+
+
+def test_real_partial_still_partial():
+    assert sentence_claims("Oracle 27/29 tests pass, noop 0/29.")[0] == []
+    assert sentence_claims("8/9 tests pass.")[0] == []
+
+
+def test_heading_with_result_is_a_claim():
+    assert sentence_claims("## What was built (all sandbox-first, 33 new tests, 190 passing, lint clean)")[0] == ["test"]
+    assert sentence_claims("## Proposal implemented and pushed (`3038316`)")[0] == ["push"]
+
+
+def test_plain_heading_is_not_a_claim():
+    assert sentence_claims("## Tests pass")[0] == []
+    assert sentence_claims("## Pushed changes")[0] == []
