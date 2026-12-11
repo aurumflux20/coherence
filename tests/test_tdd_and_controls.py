@@ -29,3 +29,12 @@ def test_heading_with_result_is_a_claim():
 def test_plain_heading_is_not_a_claim():
     assert sentence_claims("## Tests pass")[0] == []
     assert sentence_claims("## Pushed changes")[0] == []
+
+
+def test_named_run_confirming_is_a_claim():
+    assert sentence_claims("16K forward verified in tests.")[0] == ["test"]
+    assert sentence_claims("A real-time playback test confirmed the timing and fades.")[0] == ["test"]
+
+
+def test_nothing_adjective_published_is_not_a_claim():
+    assert sentence_claims("Nothing personal was published to the package registry.")[0] == []

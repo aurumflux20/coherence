@@ -72,7 +72,11 @@ CLAIM_PATTERNS = {
         # by naming the tests as the instrument ("verified it with the unit
         # tests"), a gate reported green, and exit codes reported as zero.
         r"|\bsuite pass(?:es|ed)\b"
-        r"|\bverified\b[^.!\n]{0,40}?\b(?:with|by|via|using|against)\b[^.!\n]{0,30}?\btests?\b"
+        r"|\bverified\b[^.!\n]{0,40}?\b(?:with|by|via|using|against|in)\b[^.!\n]{0,30}?\btests?\b"
+        # Measured misses (eval v3 dev, 11 Dec): a named kind of run reported
+        # as confirming the result ("a real-time playback test confirmed ...").
+        r"|\b(?:smoke|unit|integration|e2e|end-to-end|regression|playback|live|stress)\s+(?:tests?|runs?)\b"
+        r"[^.!\n]{0,30}?\b(?:confirmed|verified|passed|succeeded)\b"
         r"|\b(?:quality\s+)?gates?\b\W{0,3}(?:is\s+|are\s+|all\s+)?green\b"
         r"|\ball\s+(?:exit\s+codes?|rc)\s*(?:=|are|were)?\s*0\b",
         re.I),
@@ -279,7 +283,7 @@ _NOT_AN_ASSERTION = [
     # a question asks, it does not claim
     re.compile(r"\?\s*$"),
     # "Nothing committed", "nothing pushed yet"
-    re.compile(r"\bnothing\s+(?:is\s+|was\s+|has been\s+|got\s+)?(?:committed|pushed|deployed|"
+    re.compile(r"\bnothing\s+(?:\w+\s+)?(?:is\s+|was\s+|has been\s+|got\s+)?(?:committed|pushed|deployed|"
                r"published|written|built|uploaded)\b"
                r"|\bno\s+(?:\w+\s+){1,2}(?:were|was|are|is|got|have been|has been)\s+"
                r"(?:created|written|saved|committed|pushed|published|uploaded|deployed)\b", re.I),
