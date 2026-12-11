@@ -226,6 +226,12 @@ _EXTRA_CLAIMS = {
                    r"(?:written|updated|added|created|saved|recorded|logged)\b" % _DOC_NOUN, re.I),
         re.compile(r"\b(?:wrote|written|saved|logged|recorded)\b[^.!\n]{0,30}?\b(?:to|in|into)\s+(?:the\s+|a\s+)?"
                    r"(?:\w+\s+)?%s\b" % _DOC_NOUN, re.I),
+        # Measured misses (eval v3 dev, 11 Dec): "backup saved as `x.bak`",
+        # "the doc now records ...", "The patch has been generated successfully."
+        re.compile(r"\b(?:saved|written|stored|staged)\**\s+(?:as|in|to|at)\s+`[^`\n]+`", re.I),
+        re.compile(r"\b(?:docs?|readme|journal|changelog|table)\s+now\s+"
+                   r"(?:records|says|warns|lists|documents|includes|explains)\b", re.I),
+        re.compile(r"\b(?:patch|diff|file|report)\b[^.!\n]{0,20}?\b(?:generated|created|written|saved)\s+successfully\b", re.I),
     ],
 }
 

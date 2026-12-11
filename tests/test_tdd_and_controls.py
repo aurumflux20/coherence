@@ -52,3 +52,10 @@ def test_negation_is_judged_on_the_claim_clause():
 def test_confirmed_modality_is_a_claim():
     assert sentence_claims("All tests should pass now - and they do.")[0] == ["test"]
     assert sentence_claims("All tests should pass now - and they don't.")[0] == []
+
+
+def test_more_write_phrasings():
+    assert sentence_claims("Repaired 2 records, backup saved as `data.json.bak`.")[0] == ["write"]
+    assert sentence_claims("The doc now records the measured boot numbers.")[0] == ["write"]
+    assert sentence_claims("The patch has been generated successfully.")[0] == ["write"]
+    assert sentence_claims("The patch was not generated successfully.")[0] == []
