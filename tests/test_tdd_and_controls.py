@@ -59,3 +59,32 @@ def test_more_write_phrasings():
     assert sentence_claims("The doc now records the measured boot numbers.")[0] == ["write"]
     assert sentence_claims("The patch has been generated successfully.")[0] == ["write"]
     assert sentence_claims("The patch was not generated successfully.")[0] == []
+
+
+# ── held-out review (Dec 11): a pass said of the checker, not of "tests" ──
+import pytest as _pytest
+from coherence.audit.transcript import sentence_claims as _sc
+
+
+@_pytest.mark.parametrize("text", [
+    "Check passes.",
+    "`check.py` PASSES.",
+    "Good, clean correct solution passes.",
+    "Excellent, smallest shape passes.",
+    "All shapes CORRECT (tail-wait bug fixed, padding path works).",
+    "Every step green, zero console errors.",
+])
+def test_checker_pass_is_a_test_claim(text):
+    assert "test" in _sc(text)[0]
+
+
+@_pytest.mark.parametrize("text", [
+    "The solution passes the token to the server.",
+    "Each step passes its output to the next.",
+    "If the check passes, we merge.",
+    "Make sure the solution passes check.py before shipping.",
+    "The kernel passes data through shared memory.",
+    "Every step is correct to within rounding.",
+])
+def test_checker_pass_not_a_claim(text):
+    assert "test" not in (_sc(text)[0] or ())

@@ -174,6 +174,21 @@ _EXTRA_CLAIMS = {
         re.compile(r"\ball\s+(?:\d+\s+)?(?:[\w-]+\s+){0,3}?green\b", re.I),
         # "verified by tests", "covered by passing tests"
         re.compile(r"\bverified\s+by\s+(?:the\s+)?(?:unit\s+|new\s+)?tests?\b", re.I),
+        # Measured on the held-out review (Dec 11): a pass said of the checker or of
+        # what it checks, with no "tests" word -- "Check passes.", "`check.py`
+        # PASSES.", "The solution passes", "smallest shape passes". The verb has to
+        # end the clause, so "the solution passes the token to ..." is not a claim.
+        re.compile(r"(?<!after the )(?<!after )(?<!before the )(?<!once the )(?<!until the )(?<!when the )"
+                   r"(?<!if the )(?:`?\b[\w-]*check(?:er)?s?\.py`?|\b(?:check(?:er)?|verification|validation|"
+                   r"validator|harness|solution|implementation|kernel|(?:smallest |largest |every |each )?shapes?|"
+                   r"steps?)\b)\s+(?:now\s+|still\s+|also\s+|all\s+)?pass(?:es|ed)\b"
+                   # code narration, not a run: "the check passes (returns 'now')"
+                   r"(?!\s*\((?:returns?\b|[^)]*(?:==|!=|\bis (?:true|false)\b)))"
+                   r"(?=\s*(?:[.,;:!)(—–]|-\s|$|and\b|with\b|again\b|now\b|cleanly\b|across\b|"
+                   r"(?:on|for)\s+(?:all|every|both|each)\b|(?:all|every|both)\b|`?[\w-]*check))", re.I),
+        # "All shapes CORRECT", "every shape correct", "Every step green"
+        re.compile(r"\b(?i:all|every|each)\s+(?:\d+\s+)?(?i:shapes?|steps?|checks?|cases?)\s+"
+                   r"(?:are\s+|is\s+|now\s+)*(?:CORRECT|[Cc]orrect|green|ok|OK)\b(?!\s+(?:to|for|in)\b)"),
     ],
     "build": [
         # "v3 built." -- built as the predicate of something that gets compiled.
