@@ -296,6 +296,16 @@ pip install -e .
 
 **Requires:** Python 3.10 or newer. **No dependencies** — standard library only.
 
+**Beta: the sentence reader.** Catches claims of success however they're worded, on your own
+machine, with no API calls:
+
+```bash
+pip install --pre "coherence-check[reader]"
+# download coherence-reader-0.13.0b1.zip from the v0.13.0b1 GitHub release, then:
+unzip coherence-reader-0.13.0b1.zip -d ~/.coherence-reader
+COHERENCE_READER_MODEL=~/.coherence-reader coherence audit <session>.jsonl
+```
+
 ---
 
 ## 60-second look

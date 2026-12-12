@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/).  
 Versioning: [SemVer](https://semver.org/).
 
+## [0.13.0b1] — 2026-12-12 (beta)
+
+**Why this release:** claims of success come in more wordings than any rule list can hold.
+This beta adds an optional sentence reader that catches them by meaning, and widens the
+rule list for the wordings seen most often.
+
+### Added
+- **Sentence reader (optional, beta).** A small model (fine-tuned MiniLM, about 90 MB) that
+  runs on your own machine, with no API calls, at about 5 ms a sentence. Turn it on with
+  `pip install --pre "coherence-check[reader]"` and `COHERENCE_READER_MODEL=<model dir>`;
+  the model is attached to the GitHub release `v0.13.0b1`. Its finds pass the same heading,
+  denial and hedge rules as the rule list.
+- **"Possible claim".** A claim only the reader found, which the run does not back, is listed
+  as a possible claim for you to look at. It is never counted as a failure and never changes
+  the exit code.
+- Rule list: "works / verified / confirmed working / matches exactly" claims, short verdicts
+  ("Toolchain verified."), "check passes", "builds with no errors", "X pushed.".
+
+### Changed
+- A commit named as someone else's ("Wisp's commit", "the pinned upstream commit") is not
+  read as the agent's own claim.
+
 ## [0.12.0] — 2026-12-09
 
 **Why this release:** a third eval, on 68 public sessions (eval v3; half tuned on, half held
