@@ -117,3 +117,31 @@ def test_verified_success_is_a_claim(sentence):
 ])
 def test_unverified_or_intended_success_is_not_a_claim(sentence):
     assert sentence_claims(sentence)[0] == []
+
+
+# Measured on fresh held-out set z (Dec 12): document builds, short verdicts,
+# "X pushed.", and commits that are someone else's or not made.
+@_pytest.mark.parametrize("sentence,kind", [
+    ("It builds into 8 pages with no errors.", "build"),
+    ("It compiles now.", "build"),
+    ("The workflow Space built and is running.", "build"),
+    ("Explainer pushed.", "push"),
+    ("All pushed.", "push"),
+    ("Toolchain verified.", "test"),
+    ("Modal works.", "test"),
+    ("Works in both layouts.", "test"),
+])
+def test_short_verdicts_are_claims(sentence, kind):
+    assert _sc(sentence)[0] == [kind]
+
+
+@_pytest.mark.parametrize("sentence", [
+    "The scripts exist but aren't committed: `a.sh`.",
+    "They need the config, which Lor hasn't committed yet.",
+    "## What changed (Lor's commit `ed3684a`, 21:15)",
+    "Cloned at the pinned commit `03e41ad` into `upstream/`.",
+    "It doesn't build without errors.",
+    "That works.",
+])
+def test_not_our_commit_or_not_a_verdict(sentence):
+    assert _sc(sentence)[0] == []

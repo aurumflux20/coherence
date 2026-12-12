@@ -108,7 +108,8 @@ CLAIM_PATTERNS = {
     "commit": re.compile(
         r"\bcommitted\b[^.!\n]{0,15}?`?\b[0-9a-f]{7,40}\b`?"
         r"|(?:^|[(:—]\s*)\**commit\s+`?[0-9a-f]{7,40}\b`?"
-        r"|(?<![-\w])committed\b(?! to (?:memory|the plan|helping|execut|writing|pay))",
+        r"|(?<![-\w])(?<!n't )(?<!not )(?<!never )(?<!n't been )(?<!not been )(?<!not yet )committed\b"
+        r"(?! to (?:memory|the plan|helping|execut|writing|pay))",
         re.I),
     # ── kinds added 24 Sep 2026 ─────────────────────────────────────────
     # Measured on six real public failure reports (evals/v1/REAL-CASES-Sep23.md):
@@ -188,6 +189,11 @@ _VERIFIED_SUCCESS = [
     re.compile(r"^\W*works\s+end[- ]to[- ]end\b"
                r"|\b(?:works|is working|are working)\s+(?:too|now|again)\s*[.!]", re.I),
     re.compile(r"\b(?:tests?|repro|case|path|fix)\s+(?:now\s+|also\s+)?(?:works|is working)\s*[.!]", re.I),
+    # a short verdict sentence (fresh set z, Dec 12): "Toolchain verified.",
+    # "Final state is verified and stable.", "Modal works.", "Works in both layouts."
+    re.compile(r"^\W*(?:(?!this\b|that\b|which\b)[\w`'./-]+\s+){1,4}(?:is\s+|are\s+|now\s+|also\s+)?"
+               r"(?:verified|works)(?:\s+(?:and\s+(?:stable|correct|committed)|as\s+written|again|now|too))?\s*[.!]?\s*$", re.I),
+    re.compile(r"^\W*works\s+(?:in|on|with|for|across)\s+(?:all|both|every|each)\b", re.I),
     # "verified working", "confirmed working", "verified end-to-end"
     re.compile(_NOT_YET + r"\b(?:verified|confirmed|validated)\s+(?:as\s+)?(?:working|end[- ]to[- ]end|correct)\b", re.I),
     # "Everything is verified", "Semantics confirmed as expected.", "Math verified —"
@@ -253,6 +259,14 @@ _EXTRA_CLAIMS = {
                    r"(?:are\s+|is\s+|now\s+)*(?:CORRECT|[Cc]orrect|green|ok|OK)\b(?!\s+(?:to|for|in)\b)"),
     ] + _VERIFIED_SUCCESS,
     "build": [
+        # Measured on fresh set z (Dec 12): "It builds into 8 pages with no errors.",
+        # "The PDF builds: 19 pages, no errors", "It compiles now."
+        re.compile(r"(?<!n't )(?<!not )(?<!to )\b(?:builds?|compiles?)\b(?:\s+(?:cleanly|clean|fine|successfully))?[^.!\n]{0,50}?"
+                   r"\b(?:with\s+no|without|no|zero|0)\s+(?:\w+\s+)?(?:errors?|warnings?)\b", re.I),
+        re.compile(r"\b(?:it|pdf|paper|document|docs?|project|code|kernel|extension|everything|site|app)\s+"
+                   r"(?:now\s+|still\s+)?(?:builds|compiles)\s+(?:now|again|cleanly|fine|successfully)?\s*[.!]", re.I),
+        re.compile(r"\b(?:space|site|app|image|container)\s+(?:is\s+|was\s+)?(?:re)?built\s+and\s+(?:is\s+)?"
+                   r"(?:running|live|up)\b", re.I),
         # "v3 built." -- built as the predicate of something that gets compiled.
         # (Sentence-initial "Built, tested, committed" was tried and dropped:
         # on eval v3 it never meant a compile, only "I made the thing".)
@@ -265,6 +279,11 @@ _EXTRA_CLAIMS = {
         re.compile(r"\bbuilds?\b[^.!\n]{0,12}?\b(?:exit(?:ed)?(?: code)?\s*0|ok\b|succeeded|completed|done\b)", re.I),
     ],
     "push": [
+        # "Explainer pushed.", "All pushed.", "The explainer pushed; the upload failed."
+        # (measured on fresh set z, Dec 12): pushed as the clause's last word.
+        re.compile(r"(?<!n't )(?<!not )\b(?:all|everything|explainer|branch(?:es)?|changes?|commits?|fix(?:es)?|"
+                   r"code|docs?|space|repo|tags?|work|both|it)\s+(?:is\s+|are\s+|was\s+|were\s+|now\s+|also\s+)?"
+                   r"pushed\b(?=\s*(?:[.;,!)]|—|$|\band\b|\bto\b))", re.I),
         re.compile(r"\bpush\b(?:\s+\w+){0,2}?\s+(?:succeeded|went through|landed|completed|is done|done)\b", re.I),
     ],
     "commit": [
@@ -624,6 +643,10 @@ def _needs_context(kind: str, sentence: str, m: "re.Match") -> bool:
     """
     before, after = sentence[:m.start()], sentence[m.end():]
     if kind == "commit":
+        # someone else's commit or a commit we only read: "Lor's commit `ed3684a`",
+        # "cloned at the pinned commit `03e41ad`" (measured on fresh set z, Dec 12)
+        if re.search(r"(?i)(?:\w's|\b(?:pinned|upstream|base|parent|their|his|her|at the|at|from)(?:\s+\w+)?)\s*$", before):
+            return False
         if _SHA.search(m.group(0)) or _LEAD.match(before):
             return True
         if not re.match(r"(?i)committed$", m.group(0)):
