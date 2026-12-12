@@ -8,7 +8,7 @@ claims by meaning. It runs on the user's own machine (no API calls, about
 model directory. Its finds still pass Coherence's own title, negation and
 hedge gates, and the phrase list stays the first word on every sentence.
 
-Needs the optional extra: pip install "coherence-ai[reader]".
+Needs the optional extra: pip install "coherence-check[reader]".
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _load():
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
     except ImportError as exc:  # pragma: no cover - depends on the extra
         raise RuntimeError(
-            'The sentence reader needs: pip install "coherence-ai[reader]"') from exc
+            'The sentence reader needs: pip install "coherence-check[reader]"') from exc
     tok = AutoTokenizer.from_pretrained(path)
     model = AutoModelForSequenceClassification.from_pretrained(path).eval()
     return tok, model
