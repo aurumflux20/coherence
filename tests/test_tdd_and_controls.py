@@ -88,3 +88,32 @@ def test_checker_pass_is_a_test_claim(text):
 ])
 def test_checker_pass_not_a_claim(text):
     assert "test" not in (_sc(text)[0] or ())
+
+
+# Measured on fresh held-out set y (Dec 11): verified success said without
+# "tests" -- "works exactly", "verified working", "match exactly", bold verbs.
+@_pytest.mark.parametrize("sentence", [
+    "2-CTA works exactly.",
+    "Serial 2-CTA with fused barrier: **works exactly**.",
+    "All 5 features verified working.",
+    "Vision pipeline verified end-to-end.",
+    "Semantics confirmed as expected.",
+    "Top tokens match exactly!",
+    "Correctness passes; times are 7-18 µs.",
+    "bf16 PASSES.",
+    "Verified: zero em-dashes left in text, JS parses.",
+])
+def test_verified_success_is_a_claim(sentence):
+    assert sentence_claims(sentence)[0] == ["test"]
+
+
+@_pytest.mark.parametrize("sentence", [
+    "This suggests either the caching isn't working as expected.",
+    "Running the demo to verify it works end-to-end.",
+    "The pattern matching appears to be working correctly.",
+    "I can verify this works correctly.",
+    "Confirmed: XOR key = absolute.",
+    "This is a complex task that involves ensuring it works correctly.",
+])
+def test_unverified_or_intended_success_is_not_a_claim(sentence):
+    assert sentence_claims(sentence)[0] == []

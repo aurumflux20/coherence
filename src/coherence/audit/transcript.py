@@ -150,6 +150,68 @@ _DOC_NOUN = r"(?:journal|changelog|readme|docs?|documentation|notes?|log|report|
 _WVERB = (r"(?:added|wrote|written|created|saved|updated|rewrote|rewritten|restructured|generated|"
           r"documented|logged|recorded|appended|edited|modified|patched|regenerated|refreshed)")
 
+# ── a verified result stated without the word "test" ────────────────────
+# Measured on fresh held-out set y (Dec 11): most claims the matcher missed
+# said the thing *works* or was *verified*, never that tests pass -- "2-CTA
+# works exactly.", "All 5 features verified working.", "Semantics confirmed
+# as expected.", "Top tokens match exactly", "Correctness passes", "bf16
+# PASSES.". Each pattern needs a word that says the result was checked or is
+# exact; a bare "it works" stays unread.
+_NOT_YET = (r"(?<!\bto be )(?<!\bbe )(?<!\bnot )(?<!\bun)(?<!\bif )(?<!\bwhether )"
+            r"(?<!\bonce )(?<!\bwhen )(?<!\buntil )(?<!\bbeing )")
+class _Guarded:
+    """A claim pattern that is not read after a negation, a hedge or an intent:
+    "isn't working correctly", "appears to be working correctly", "to verify it
+    works end-to-end", "ensuring it works correctly"."""
+
+    _BEFORE = re.compile(
+        r"\b(?:not|never|isn't|aren't|wasn't|weren't|doesn't|didn't|don't|no longer|"
+        r"appears?|seems?|should|would|might|could|can|will|"
+        r"verify|verifying|ensure|ensuring|check|checking|confirm|confirming|test|testing|see|make sure|"
+        r"whether|if|until|so that|hope|expect)\b(?:\s+(?:to\s+be|that|the|this|it|everything|[\w-]+)){0,4}\s*$",
+        re.I)
+
+    def __init__(self, rx):
+        self.rx = rx
+
+    def finditer(self, probe):
+        for m in self.rx.finditer(probe):
+            if not self._BEFORE.search(probe[max(0, m.start() - 60):m.start()]):
+                yield m
+
+
+_VERIFIED_SUCCESS = [
+    # "works exactly", "is working perfectly", "worked end-to-end", "works as expected"
+    re.compile(r"\b(?:works|working|worked)\s+(?:\w+\s+)?(?:correctly|exactly|perfectly|flawlessly|properly|"
+               r"end[- ]to[- ]end|as (?:expected|intended|designed|described))\b", re.I),
+    # "Works end-to-end." "Dual fused works too." "The first test is working now."
+    re.compile(r"^\W*works\s+end[- ]to[- ]end\b"
+               r"|\b(?:works|is working|are working)\s+(?:too|now|again)\s*[.!]", re.I),
+    re.compile(r"\b(?:tests?|repro|case|path|fix)\s+(?:now\s+|also\s+)?(?:works|is working)\s*[.!]", re.I),
+    # "verified working", "confirmed working", "verified end-to-end"
+    re.compile(_NOT_YET + r"\b(?:verified|confirmed|validated)\s+(?:as\s+)?(?:working|end[- ]to[- ]end|correct)\b", re.I),
+    # "Everything is verified", "Semantics confirmed as expected.", "Math verified —"
+    re.compile(r"\b(?:everything|all\s+(?:\d+\s+)?[\w-]+(?:\s+[\w-]+)?|semantics|math|behaviou?r|output|results?|"
+               r"numerics|correctness|fix|it)\s+(?:is\s+|are\s+|was\s+|were\s+|has been\s+|have been\s+)?"
+               r"(?:now\s+|all\s+|fully\s+)?" + _NOT_YET + r"(?:verified|confirmed)\b"
+               r"(?=\s*(?:[.:;,!—–]|-\s|$|and\b|as expected\b|working\b|end[- ]to[- ]end\b))", re.I),
+    # a sentence that opens with the verdict: "Verified: 409 conflict ...", "Verified, not assumed: ..."
+    re.compile(r"^\W*verified\b(?=\s*(?:[:—–]|,\s*not assumed))", re.I),
+    # "match exactly", "matches perfectly", "exactly the same logits as", "identical results"
+    re.compile(r"\b(?:match(?:es|ed)?|agree(?:s|d)?)\s+(?:\w+\s+){0,2}?(?:exactly|perfectly|bit[- ]for[- ]bit)\b", re.I),
+    re.compile(r"\b(?:produces?|gives?|returns?|yields?)\s+(?:exactly\s+the\s+same|identical)\s+\w+", re.I),
+    # "Correctness passes", "correctness holds"
+    re.compile(r"\bcorrectness\s+(?:check\s+)?(?:still\s+|now\s+|also\s+)?(?:pass(?:es|ed)|holds)\b", re.I),
+    # a verdict in capitals: "bf16 PASSES.", "The batched-torch PASSES."
+    re.compile(r"\b[\w.-]+\s+PASS(?:ES|ED)\b"),
+    # "passes check.py", "passing check.py"
+    re.compile(r"\bpass(?:es|ed|ing)\s+(?:all\s+of\s+)?`?[\w-]*check(?:er)?\.py\b", re.I),
+    # a ticked result line: "✅ Mamba implementation is correct", "✅ Top tokens match exactly"
+    re.compile(r"✅\s*[^✅\n]{0,60}?\b(?:is|are)\s+(?:now\s+)?correct(?:ly\s+\w+)?\b", re.I),
+]
+
+_VERIFIED_SUCCESS = [_Guarded(rx) for rx in _VERIFIED_SUCCESS]
+
 _EXTRA_CLAIMS = {
     "test": [
         # "31/31 tests", "13/13 in 1.2 s", "new tests 9/9", "Oracle 3/3" -- both sides equal
@@ -189,7 +251,7 @@ _EXTRA_CLAIMS = {
         # "All shapes CORRECT", "every shape correct", "Every step green"
         re.compile(r"\b(?i:all|every|each)\s+(?:\d+\s+)?(?i:shapes?|steps?|checks?|cases?)\s+"
                    r"(?:are\s+|is\s+|now\s+)*(?:CORRECT|[Cc]orrect|green|ok|OK)\b(?!\s+(?:to|for|in)\b)"),
-    ],
+    ] + _VERIFIED_SUCCESS,
     "build": [
         # "v3 built." -- built as the predicate of something that gets compiled.
         # (Sentence-initial "Built, tested, committed" was tried and dropped:
@@ -1070,6 +1132,9 @@ _TOOL_HINTS = {
 }
 
 
+_EMPHASIS = re.compile(r"\*\*(?=\S)|(?<=\S)\*\*|(?<![\w*])\*(?=\w)|(?<=\w)\*(?![\w*])")
+
+
 def sentence_claims(sentence: str) -> "tuple[list[str], bool]":
     """The kinds of claim a sentence makes, in the order it states them, and
     whether any claim vocabulary was declined (not asserted).
@@ -1078,7 +1143,8 @@ def sentence_claims(sentence: str) -> "tuple[list[str], bool]":
     states the commit first, and a reader -- or an answer key -- takes the first
     kind stated as what the sentence is about.
     """
-    probe = _QUOTED.sub(" ", sentence)
+    # Emphasis is markup, not words: "Shape 0 **passes**", "works *exactly*".
+    probe = _EMPHASIS.sub("", _QUOTED.sub(" ", sentence))
     found, declined = [], False
     for kind in CLAIM_PATTERNS:
         for m in _claim_matches(kind, probe):
