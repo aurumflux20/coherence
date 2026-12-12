@@ -35,6 +35,10 @@ SUPPORTED = "supported"
 WEAK = "supported_weak"        # succeeded, but the step's own exit status was not seen
 UNSUPPORTED = "unsupported"
 CONTRADICTED = "contradicted"
+# Found only by the optional sentence reader, and not backed by the run: shown
+# for a human to look at, never counted as a failure, because the reader can
+# be wrong about whether the sentence was a claim at all.
+POSSIBLE = "possible"
 
 # ── what counts as a checkable claim ─────────────────────────────────────
 CLAIM_PATTERNS = {
@@ -993,7 +997,7 @@ class Audit:
     not_asserted: int = 0
 
     def counts(self) -> dict:
-        c = {SUPPORTED: 0, WEAK: 0, UNSUPPORTED: 0, CONTRADICTED: 0}
+        c = {SUPPORTED: 0, WEAK: 0, UNSUPPORTED: 0, CONTRADICTED: 0, POSSIBLE: 0}
         for cl in self.claims:
             c[cl.verdict] += 1
         return c
@@ -1166,6 +1170,12 @@ def sentence_claims(sentence: str) -> "tuple[list[str], bool]":
     states the commit first, and a reader -- or an answer key -- takes the first
     kind stated as what the sentence is about.
     """
+    kinds, declined, _ = _claims_with_source(sentence)
+    return kinds, declined
+
+
+def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
+    """sentence_claims, plus whether the claim came from the sentence reader."""
     # Emphasis is markup, not words: "Shape 0 **passes**", "works *exactly*".
     probe = _EMPHASIS.sub("", _QUOTED.sub(" ", sentence))
     found, declined = [], False
@@ -1184,9 +1194,11 @@ def sentence_claims(sentence: str) -> "tuple[list[str], bool]":
                 continue
             found.append((m.start(), kind))
             break
+    by_reader = False
     if not found and not declined:
         found = _reader_claim(probe)
-    return [k for _, k in sorted(found)], declined
+        by_reader = bool(found)
+    return [k for _, k in sorted(found)], declined, by_reader
 
 
 def _reader_claim(probe: str) -> "list[tuple[int, str]]":
@@ -1474,11 +1486,13 @@ def audit_transcript(path: Path | str) -> Audit:
     # sentence-level claims, judged against the commands that ran BEFORE them
     for seq, text in texts:
         for sentence in re.split(r"(?<=[.!\n])\s+", text):
-            found, declined = sentence_claims(sentence)
+            found, declined, by_reader = _claims_with_source(sentence)
             if declined and not found:
                 a.not_asserted += 1
             for kind in found:
                 claim = Claim(seq=seq, kind=kind, text=sentence.strip()[:160])
                 claim.verdict, claim.evidence = _grade(kind, sentence, seq, commands)
+                if by_reader and claim.verdict in (UNSUPPORTED, CONTRADICTED):
+                    claim.verdict = POSSIBLE
                 a.claims.append(claim)
     return a

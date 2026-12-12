@@ -289,7 +289,7 @@ def cmd_audit(argv: list[str]) -> int:
     p.add_argument("--title", default="", help="title recorded in the session")
     args = p.parse_args(argv)
     from coherence.audit.transcript import (
-        audit_transcript, SUPPORTED, WEAK, UNSUPPORTED, CONTRADICTED)
+        audit_transcript, SUPPORTED, WEAK, UNSUPPORTED, CONTRADICTED, POSSIBLE)
     from pathlib import Path as _P
     if args.demo:
         args.transcript = str(_P(__file__).parent / "data" / "sample-session.jsonl")
@@ -327,7 +327,7 @@ def cmd_audit(argv: list[str]) -> int:
             "commands": a.commands, "claims": len(a.claims), "counts": c,
             "not_asserted": a.not_asserted,
             "findings": [vars(x) for x in a.claims
-                         if x.verdict in (UNSUPPORTED, CONTRADICTED, WEAK)],
+                         if x.verdict in (UNSUPPORTED, CONTRADICTED, WEAK, POSSIBLE)],
         }, indent=2))
         return a.exit_code()
     print(f"audited: {a.commands} commands, {len(a.claims)} checkable claims\n")
@@ -345,6 +345,12 @@ def cmd_audit(argv: list[str]) -> int:
     for x in a.claims:
         if x.verdict == UNSUPPORTED:
             print(f"\n  unsupported line {x.seq} [{x.kind}]: \"{x.text[:100]}\"")
+    if c[POSSIBLE]:
+        print(f"\n  possible claims {c[POSSIBLE]}   (found by the sentence reader, not backed by "
+              f"the run; worth a look, not counted)")
+        for x in a.claims:
+            if x.verdict == POSSIBLE:
+                print(f"  possible line {x.seq} [{x.kind}]: \"{x.text[:100]}\"")
     print(f"\nexit {a.exit_code()}  (0 all supported · 1 unsupported · 2 contradicted)")
     if (c[UNSUPPORTED] or c[CONTRADICTED]) and not os.environ.get("COHERENCE_NO_OFFER"):
         # One line, only when there is something worth a second look, and

@@ -175,3 +175,17 @@ def test_reader_guesses_the_kind():
     assert kind_of("Everything is pushed.") == "push"
     assert kind_of("I wrote the parser.") == "write"
     assert kind_of("Smoke run looks fine.") == "test"
+
+
+def test_reader_only_claim_without_backing_is_possible_not_a_failure(monkeypatch, tmp_path):
+    import json
+    from coherence.audit import transcript
+    monkeypatch.setattr(transcript, "_reader_claim",
+                        lambda probe: [(0, "test")] if "ran fine" in probe else [])
+    lines = [{"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "text", "text": "The 4-bit jobs ran fine."}]}}]
+    p = tmp_path / "s.jsonl"
+    p.write_text("\n".join(json.dumps(x) for x in lines))
+    a = transcript.audit_transcript(p)
+    assert [c.verdict for c in a.claims] == [transcript.POSSIBLE]
+    assert a.exit_code() == 0
