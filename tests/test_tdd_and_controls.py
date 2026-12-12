@@ -145,3 +145,33 @@ def test_short_verdicts_are_claims(sentence, kind):
 ])
 def test_not_our_commit_or_not_a_verdict(sentence):
     assert _sc(sentence)[0] == []
+
+
+# The optional sentence reader: off unless a model is named, and its finds
+# are held to the same gates as a phrase match.
+def test_reader_is_off_by_default(monkeypatch):
+    monkeypatch.delenv("COHERENCE_READER_MODEL", raising=False)
+    from coherence.audit import reader
+    assert not reader.enabled()
+    assert reader.claim_kind("The implementation is working.") is None
+
+
+@_pytest.mark.parametrize("sentence,expected", [
+    ("The 4-bit jobs ran fine.", [(0, "test")]),
+    ("## Verified end-to-end", []),
+    ("Tests I ran:", []),
+    ("The examples are written from memory and haven't been run.", []),
+    ("Fix made but not yet run.", []),
+])
+def test_reader_finds_pass_the_gates(monkeypatch, sentence, expected):
+    from coherence.audit import reader, transcript
+    monkeypatch.setattr(reader, "claim_kind", lambda s: "test")
+    assert transcript._reader_claim(sentence) == expected
+
+
+def test_reader_guesses_the_kind():
+    from coherence.audit.reader import kind_of
+    assert kind_of("Clean build.") == "build"
+    assert kind_of("Everything is pushed.") == "push"
+    assert kind_of("I wrote the parser.") == "write"
+    assert kind_of("Smoke run looks fine.") == "test"

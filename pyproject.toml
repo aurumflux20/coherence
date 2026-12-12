@@ -39,6 +39,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = []
 attest = ["cryptography>=42"]
+reader = ["torch>=2.2", "transformers>=4.40"]
 
 [project.urls]
 Homepage = "https://github.com/aurumflux20/coherence"

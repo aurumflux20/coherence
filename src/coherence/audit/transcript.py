@@ -1184,7 +1184,29 @@ def sentence_claims(sentence: str) -> "tuple[list[str], bool]":
                 continue
             found.append((m.start(), kind))
             break
+    if not found and not declined:
+        found = _reader_claim(probe)
     return [k for _, k in sorted(found)], declined
+
+
+def _reader_claim(probe: str) -> "list[tuple[int, str]]":
+    """The optional sentence reader's find, held to the same gates as a
+    phrase match: no headings or lead-ins, and only sentences that assert."""
+    from coherence.audit import reader
+
+    kind = reader.claim_kind(probe)
+    if kind is None or _is_title(probe, 0, len(probe.rstrip())):
+        return []
+    if not asserts_success(probe, (0, len(probe)), kind) or _READER_DENIED.search(probe):
+        return []
+    return [(0, kind)]
+
+
+# The reader reads meaning, but it can miss a denial that a phrase match
+# would have been gated on: "written from memory and haven't been run".
+_READER_DENIED = re.compile(
+    r"(?:\bnot|n't|\bnever)\s+(?:\w+\s+){0,2}(?:run|ran|tested|verified|checked|built|"
+    r"compiled|pushed|deployed|executed|tried)\b|\bnot\s+yet\b|\buntested\b", re.I)
 
 
 _STATUS_WORD = re.compile(r"(?<![\w'\"|/-])(PASS|FAIL)(?:ED|URE)?(?![\w'\"|/-])")
