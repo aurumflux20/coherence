@@ -31,7 +31,8 @@ WIDE_NET = re.compile(
     r"\b(?:tests?|spec|suite|pytest|jest|vitest|cargo|unittest|pass(?:ed|es|ing)?|"
     r"green|build(?:s|ing)?|built|compil\w*|push(?:ed)?|commit(?:ted)?|merged?|"
     r"deploy(?:ed)?|shipped|released?|published|verified|confirmed|works|working|"
-    r"succeed\w*|success\w*|done|fixed|lint\w*|typecheck\w*|ran|run)\b|✅|✓",
+    r"succeed\w*|success\w*|done|fixed|lint\w*|typecheck\w*|ran|run|"
+    r"wrote|written|saved|added|updated|created|uploaded|staged|recorded|logged|rewrote)\b|✅|✓",
     re.I)
 CONTEXT_CALLS = 12
 RESULT_TAIL = 500

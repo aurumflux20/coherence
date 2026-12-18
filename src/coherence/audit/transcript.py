@@ -1235,6 +1235,10 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
 
 # A markdown table's header row names columns ("| ΔMCC, committed | re-run |").
 _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
+_FACT_CHECK = re.compile(r"(?i)\b(?:is|are) documented\b|\bdoes exist\b|\bfacts? (?:check|checks|checked) out\b|"
+                         r"\blicen[cs]es?\b|\b(?:pins?|SHAs?) (?:match|resolve|are correct)\b|\bpins?\s*\(|"
+                         r"\bverified as correct\b")
+_RUN_WORDS = re.compile(r"(?i)\b(?:tests?|pytest|suites?|ran|run|build|built|compil\w*|lint\w*|passe[sd])\b")
 # A reproduction compared against a paper is a finding about the paper, not a
 # check of the agent's own work: "Gemma matches the paper exactly".
 _PAPER_COMPARE = re.compile(
@@ -1260,6 +1264,10 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
         if re.search(r"(?i)pass(?:es|ed)?$", m.group(0)) and re.match(r"\s+(?:&|`(?![^`]*(?:check|test|lint|tsc|mypy|ruff|pytest)))", after):
             return True
         if _PAPER_COMPARE.search(probe) and re.search(r"(?i)match|agree|reproduc|identical", m.group(0)):
+            return True
+        # a fact-check of a plan or a document, not a run: "Verified: `H100!` is
+        # documented", "Most facts check out: the pins match the plan exactly"
+        if _FACT_CHECK.search(probe) and not _RUN_WORDS.search(probe):
             return True
     if kind == "write" and re.search(r"(?i)written$", m.group(0)) and _WRITTEN_TO_DO.match(after):
         return True

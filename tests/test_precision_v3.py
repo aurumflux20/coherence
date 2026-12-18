@@ -109,3 +109,11 @@ class RecallU(unittest.TestCase):
     def test_own_reproduction_vs_paper(self):
         self.assertIn("test", kinds("The rerun reproduced my earlier numbers exactly."))
         self.assertNotIn("test", kinds("Our run reproduced the paper's Table 3 exactly."))
+
+
+class FactCheckNotATest(unittest.TestCase):
+    def test_fact_check_of_a_plan(self):
+        for s in ("Verified: the flag is documented, so the value is allowed.",
+                  "Most facts check out: the pins match the plan exactly."):
+            self.assertNotIn("test", kinds(s), s)
+        self.assertIn("test", kinds("Verified: all 12 tests pass."))
