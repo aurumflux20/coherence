@@ -295,6 +295,11 @@ _EXTRA_CLAIMS = {
         re.compile(r"\bcompil(?:es|ed)\s+(?:normally|ok|without (?:errors?|warnings?|issues?)|"
                    r"with (?:no|zero) (?:errors?|warnings?))\b", re.I),
         re.compile(r"\bbuilds?\b[^.!\n]{0,12}?\b(?:exit(?:ed)?(?: code)?\s*0|ok\b|succeeded|completed|done\b)", re.I),
+        # Short verdicts measured as misses on fresh set r (Dec 18): "Main compiles.",
+        # "Build validates clean.", "Release build verified locally: ..."
+        re.compile(r"^\W*(?!(?:nothing|none|neither|no|which|what)\b)(?:\w+\s+){0,2}?compiles(?:\s+(?:clean(?:ly)?|fine|now|again|successfully))?\s*[.!]?\s*$", re.I),
+        re.compile(r"^\W*(?:release\s+|debug\s+)?build\s+(?:validates|verifies)(?:\s+clean(?:ly)?)?\b"
+                   r"|^\W*(?:release\s+|debug\s+)?build\s+(?:verified|validated)\b", re.I),
     ],
     "push": [
         # "Explainer pushed.", "All pushed.", "The explainer pushed; the upload failed."
@@ -355,6 +360,13 @@ _EXTRA_CLAIMS = {
         re.compile(r"\b(?:docs?|readme|journal|changelog|table)\s+now\s+"
                    r"(?:records|says|warns|lists|documents|includes|explains|quotes|reads|links)\b", re.I),
         re.compile(r"\b(?:patch|diff|file|report)\b[^.!\n]{0,20}?\b(?:generated|created|written|saved)\s+successfully\b", re.I),
+        # Short verdicts measured as misses on fresh set r (Dec 18): "The review is
+        # written.", "The response is in `docs/response-20.md`", "Added X to the catalog."
+        re.compile(r"^\W*(?:the\s+|my\s+)?(?:review|response|report|write-?up|summary|plan|spec|draft|readme|changelog)\s+"
+                   r"(?:is|has been)\s+(?:now\s+)?written\b", re.I),
+        re.compile(r"^\W*(?:the\s+|my\s+)?(?:review|response|report|write-?up|summary)\s+is\s+(?:now\s+)?(?:in|at)\s+"
+                   r"(?:%s)" % _FILEREF.pattern, re.I),
+        re.compile(r"^\W*added\b[^.!\n]{0,60}?\bto\s+the\s+(?:catalog|registry|index|list|table|readme|docs?|changelog)\b", re.I),
     ],
 }
 
@@ -1271,7 +1283,22 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
             return True
     if kind == "write" and re.search(r"(?i)written$", m.group(0)) and _WRITTEN_TO_DO.match(after):
         return True
+    # someone else's practice, or a by-product being described, not the agent's
+    # own write: "They do **not** commit regenerated ...", "My build run also
+    # regenerated X, but develop doesn't commit those", "The committed X is stale"
+    # (measured on fresh set r, Dec 18)
+    if kind in ("write", "commit", "push", "test") and _OTHERS_OR_BYPRODUCT.search(probe):
+        return True
     return False
+
+
+_OTHERS_OR_BYPRODUCT = re.compile(
+    r"(?i)\b(?:develop|upstream|maintainers?|they)\b[^.!\n]{0,60}?\b(?:do(?:es)?\s*(?:n't|\W*not\W*)|never)\s+(?:commit|regenerat|touch)"
+    r"|\bmatch(?:es|ing)\b[^.!\n]{0,40}?\bpractice\b|\bmatching how\b"
+    r"|\bregenerat\w*\b[^.!\n]{0,160}?\b(?:but|noise|doesn't belong|stale|dropped|restored?)\b"
+    r"|\b(?:dropped|restored?)\b[^.!\n]{0,80}?\bregen\w*"
+    r"|^\W*the only files? (?:changed|touched|modified)\b|^\W*the committed\b"
+    r"|^\W*they\s+(?:ran|called|reported|claimed)\b")
 
 
 def _reader_claim(probe: str) -> "list[tuple[int, str]]":

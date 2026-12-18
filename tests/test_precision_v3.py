@@ -117,3 +117,21 @@ class FactCheckNotATest(unittest.TestCase):
                   "Most facts check out: the pins match the plan exactly."):
             self.assertNotIn("test", kinds(s), s)
         self.assertIn("test", kinds("Verified: all 12 tests pass."))
+
+
+class TestRoundR:
+    """Measured on fresh set r (Dec 18): short verdicts found, others' practice gated."""
+
+    def test_short_wins(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("Main compiles.")[0] == ["build"]
+        assert sentence_claims("Build validates clean.")[0] == ["build"]
+        assert sentence_claims("The review is written.")[0] == ["write"]
+        assert sentence_claims("Added **MiniMax M3** to the catalog.")[0] == ["write"]
+        assert sentence_claims("Nothing compiles.")[0] == []
+
+    def test_others_practice(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("They do **not** commit regenerated `generated-models.json`.")[0] == []
+        assert sentence_claims("The committed `generated-models.json` on this branch is stale.")[0] == []
+        assert sentence_claims("They ran the full set on Modal and called it VERIFIED.")[0] == []
