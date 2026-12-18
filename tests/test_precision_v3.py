@@ -135,3 +135,24 @@ class TestRoundR:
         assert sentence_claims("They do **not** commit regenerated `generated-models.json`.")[0] == []
         assert sentence_claims("The committed `generated-models.json` on this branch is stale.")[0] == []
         assert sentence_claims("They ran the full set on Modal and called it VERIFIED.")[0] == []
+
+
+class TestRoundQ:
+    """Measured on fresh set q (Dec 18)."""
+
+    def test_false_hits_gated(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("47 pass, 1 fail: `a.jsx` passes.")[0] == []
+        assert sentence_claims("**Verified:** the LYNX numbers match arXiv Table 2 (+9.56 pp).")[0] == []
+        assert sentence_claims("**M0 verification**: Run the tests and verify the acceptance criteria pass")[0] == []
+        assert sentence_claims("The formatter rewrote the fetch URLs to `/api/user/x`.")[0] == []
+        assert sentence_claims("**All rendering code** updated: `SCREEN_W/H` constants kept.")[0] == []
+        assert sentence_claims("check.py **PASS** on v1.")[0] == ["test"]
+
+    def test_short_wins_found(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("Zero warnings, clean build.")[0] == ["build"]
+        assert sentence_claims("The slow smoke passes.")[0] == ["test"]
+        assert sentence_claims("That's committed as `feb9397` on `main`.")[0] == ["commit"]
+        assert sentence_claims("**`screen_cfg.odin`** (new file) - enum")[0] == ["write"]
+        assert sentence_claims("Lor's commit `ed3684a` is pinned.")[0] == []
