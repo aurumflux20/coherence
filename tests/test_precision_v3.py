@@ -54,3 +54,32 @@ class StillClaims(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RecallV(unittest.TestCase):
+    """Recall fixes from the same set, as paraphrases."""
+
+    def test_checker_subjects(self):
+        for s in ("Module 3 now passes too.", "Stage 2 fully passes.",
+                  "Mypy passes with no errors.", "The checks pass.",
+                  "The build passes the linter at `abc1234`."):
+            self.assertIn("test", kinds(s), s)
+
+    def test_partial_and_hedged_are_not_claims(self):
+        for s in ("5 of 6 checks pass.", "Maybe some shapes pass.",
+                  "A final verification pass: lint, then docs."):
+            self.assertNotIn("test", kinds(s), s)
+
+    def test_build_verdicts(self):
+        for s in ("Clean build.", "The wheel finally built."):
+            self.assertIn("build", kinds(s), s)
+
+    def test_ran_without_errors(self):
+        self.assertIn("test", kinds("All 12 jobs ran without errors."))
+
+    def test_pushed_with_auxiliary(self):
+        self.assertIn("push", kinds("The docs are pushed and the tag is set."))
+        self.assertNotIn("push", kinds("Ints are pushed and strings pop."))
+
+    def test_backticked_dotfile(self):
+        self.assertIn("write", kinds("I added a `.gitignore` for the env file."))

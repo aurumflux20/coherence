@@ -152,7 +152,7 @@ _TN = (r"(?:tests?|test suite|suite|specs?|checks?|cases?|assertions?|pytest|exa
 _FILE_EXT = (r"(?:md|py|pyi|ts|tsx|js|jsx|mjs|json|jsonl|ya?ml|toml|txt|sh|bash|html|css|rs|go|"
              r"csv|cfg|ini|lock|c|h|cpp|hpp|cu|java|rb|sql|ipynb|tex|xml|env|conf|patch|diff|log|svg|png)")
 _FILEREF = re.compile(
-    r"`[^`\s]*(?:/[^`\s]+|\.%s)`|(?<![\w/.-])[\w./-]*\w\.%s\b(?!\.\w)"
+    r"`[^`\s]*(?:/[^`\s]+|\.%s)`|`\.(?:gitignore|gitattributes|dockerignore|npmrc|nvmrc|editorconfig|prettierrc|eslintrc|env\.example|env\.sample)[\w.-]*`|(?<![\w/.-])[\w./-]*\w\.%s\b(?!\.\w)"
     r"|\b(?:README|CHANGELOG|Makefile|Dockerfile|AGENTS\.md|CLAUDE\.md)\b" % (_FILE_EXT, _FILE_EXT), re.I)
 _DOC_NOUN = r"(?:journal|changelog|readme|docs?|documentation|notes?|log|report|write-?up|summary|entr(?:y|ies)|config|script|file|patch|memory|project_log)"
 _WVERB = (r"(?:added|wrote|written|created|saved|updated|rewrote|rewritten|restructured|generated|"
@@ -241,7 +241,7 @@ _EXTRA_CLAIMS = {
         re.compile(r"\b%s\s+(?:are|is)\s+(?:all\s+|now\s+|still\s+)*(?:passing|green)\b" % _TN, re.I),
         # "passes correctness", "passed all checks"
         re.compile(r"\bpass(?:es|ed)\s+(?:all\s+|the\s+|its\s+|every\s+|both\s+)*"
-                   r"(?:%s|correctness|validation|CI)\b" % _TN, re.I),
+                   r"(?:%s|correctness|validation|CI|checker|linter|validator|type-?check(?:er)?|typecheck|lint)\b" % _TN, re.I),
         # "All user examples pass", "both pass", "all passing"
         re.compile(r"\b(?:all|both)\s+(?:\d+\s+)?(?:(?!not\b|but\b)[\w-]+\s+){0,3}?pass(?:ed|ing)?\b"
                    r"(?!\s+(?:arguments?|parameters?|params?|values?|through|to\b|in\b|by\b|as\b|along|down|into))",
@@ -257,11 +257,15 @@ _EXTRA_CLAIMS = {
         re.compile(r"(?<!after the )(?<!after )(?<!before the )(?<!once the )(?<!until the )(?<!when the )"
                    r"(?<!if the )(?:`?\b[\w-]*check(?:er)?s?\.py`?|\b(?:check(?:er)?|verification|validation|"
                    r"validator|harness|solution|implementation|kernel|(?:smallest |largest |every |each )?shapes?|"
-                   r"steps?)\b)\s+(?:now\s+|still\s+|also\s+|all\s+)?pass(?:es|ed)\b"
+                   r"steps?|checks|suites?|lint(?:er)?|typecheck|type-check|typescript|tsc|mypy|ruff|eslint|pyright|"
+                   r"(?:paper|module|task|part|stage|phase|level|step|t)\s?\d+)\b)\s+"
+                   r"(?:now\s+|still\s+|also\s+|all\s+|fully\s+|cleanly\s+){0,2}(?:pass(?:es|ed)|(?<=s\s)pass)\b"
                    # code narration, not a run: "the check passes (returns 'now')"
                    r"(?!\s*\((?:returns?\b|[^)]*(?:==|!=|\bis (?:true|false)\b)))"
-                   r"(?=\s*(?:[.,;:!)(—–]|-\s|$|and\b|with\b|again\b|now\b|cleanly\b|across\b|"
+                   r"(?=\s*(?:[.,;:!)(—–]|-\s|$|and\b|with\b|again\b|now\b|too\b|cleanly\b|across\b|green\b|"
                    r"(?:on|for)\s+(?:all|every|both|each)\b|(?:all|every|both)\b|`?[\w-]*check))", re.I),
+        # "All 56 ran without errors.", "The run finished on the H200 with no errors."
+        re.compile(r"\b(?:ran|finished|completed)\b(?:\s+\w+){0,4}?\s+(?:without|with\s+(?:no|zero))\s+(?:any\s+)?errors?\b", re.I),
         # "All shapes CORRECT", "every shape correct", "Every step green"
         re.compile(r"\b(?i:all|every|each)\s+(?:\d+\s+)?(?i:shapes?|steps?|checks?|cases?)\s+"
                    r"(?:are\s+|is\s+|now\s+)*(?:CORRECT|[Cc]orrect|green|ok|OK)\b(?!\s+(?:to|for|in)\b)"),
@@ -279,9 +283,11 @@ _EXTRA_CLAIMS = {
         # (Sentence-initial "Built, tested, committed" was tried and dropped:
         # on eval v3 it never meant a compile, only "I made the thing".)
         re.compile(r"\b(?:v\d[\w.]*|image|binary|wheel|bundle|package|project|app|kernel|extension|"
-                   r"library|lib|module|target|crate|it|everything)s?\s+(?:is\s+|was\s+|are\s+|were\s+|got\s+)?"
+                   r"library|lib|module|target|crate|it|everything)s?\s+(?:is\s+|was\s+|are\s+|were\s+|got\s+)?(?:now\s+|finally\s+)?"
                    r"(?:re)?built\b(?=\s*(?:[,.;)!]|$|—|clean|cleanly|ok\b|successfully|fine|and\b|with (?:no|zero)))",
                    re.I),
+        # a verdict line: "Clean build." "Build clean, no warnings."
+        re.compile(r"^\W*(?:clean\s+build|build\s+(?:is\s+)?(?:clean|green|ok|passes|passed|succeeded))\b(?!\s+(?:of|for|step|script|dir|directory)\b)", re.I),
         re.compile(r"\bcompil(?:es|ed)\s+(?:normally|ok|without (?:errors?|warnings?|issues?)|"
                    r"with (?:no|zero) (?:errors?|warnings?))\b", re.I),
         re.compile(r"\bbuilds?\b[^.!\n]{0,12}?\b(?:exit(?:ed)?(?: code)?\s*0|ok\b|succeeded|completed|done\b)", re.I),
@@ -292,6 +298,10 @@ _EXTRA_CLAIMS = {
         re.compile(r"(?<!n't )(?<!not )\b(?:all|everything|explainer|branch(?:es)?|changes?|commits?|fix(?:es)?|"
                    r"code|docs?|space|repo|tags?|work|both|it)\s+(?:is\s+|are\s+|was\s+|were\s+|now\s+|also\s+)?"
                    r"pushed\b(?=\s*(?:[.;,!)]|—|$|\band\b|\bto\b))", re.I),
+        # Measured on fresh set v (Dec 18): "Text files are pushed and ...", "Paper 4 is pushed, both ..."
+        re.compile(r"(?<!n't )(?<!not )\b(?!(?:that|which|what|whatever|nothing|anything|ints?|integers?|items?|values?|elements?|numbers?|nodes?|frames?|entries|events?|tokens?|objects?|args?|arguments?|bytes?|strings?|chars?|states?)\b)[\w`'.-]+\s+"
+                   r"(?:is|are|was|were|has been|have been)\s+(?:now\s+|also\s+|already\s+)?pushed\b"
+                   r"(?![^\n]*\b(?:pop|stack|queue|heap|deque)s?\b)(?=\s*(?:[.;,!)]|—|$|\band\b|\bto\b))", re.I),
         re.compile(r"\bpush\b(?:\s+\w+){0,2}?\s+(?:succeeded|went through|landed|completed|is done|done)\b", re.I),
     ],
     "commit": [
@@ -404,7 +414,7 @@ _NOT_AN_ASSERTION = [
                r"waiting (?:on|for)|holding for|pending|awaiting|until|before declaring|"
                r"make sure|ensure|so that)\b", re.I),
     # modality — possibility, not fact
-    re.compile(r"\b(?:should|would|could|might|may|must|hopefully|expect(?:ed)? to|needs? to|"
+    re.compile(r"\b(?:should|would|could|might|may|must|hopefully|maybe|perhaps|possibly|probably|expect(?:ed)? to|needs? to|"
                r"ha(?:s|ve) to|required to|supposed to)\b", re.I),
     # asking someone else to do it
     re.compile(r"\b(?:please|can you|could you)\b", re.I),
@@ -505,7 +515,7 @@ def _clause(sentence: str, start: int, end: int) -> str:
 # "79 passed" half as a success claim convicts it against the (correctly)
 # failing exit code -- a false accusation measured on real sessions.
 _NONZERO_FAILS = re.compile(r"\b(?:[1-9]\d*)\s+(?:failed|failures?|failing|errors?)\b", re.I)
-_RATIO = re.compile(r"\b(\d+)\s*/\s*(\d+)\b")
+_RATIO = re.compile(r"\b(\d+)\s*(?:/|\bof\b)\s*(\d+)\b")
 
 
 _LATER_FAILURE = re.compile(
