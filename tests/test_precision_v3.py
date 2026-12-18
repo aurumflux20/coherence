@@ -1,0 +1,56 @@
+"""Precision fixes from the Dec 18 fresh set (v), tested with paraphrases.
+
+Causes: a contraction like "weren't" was not read as negation; a bracketed
+aside leaked into the claim's clause; "the deployed app" names a thing, not
+a deploy; "PASS lines" or "passes `--flag`" describe output or arguments;
+"matches the paper" is a reproduction result, not a test run; a table
+header is not an assertion; "written to handle" describes code.
+"""
+from __future__ import annotations
+
+import unittest
+
+from coherence.audit.transcript import sentence_claims
+
+
+def kinds(s):
+    return sentence_claims(s)[0]
+
+
+class NotClaims(unittest.TestCase):
+    def test_contracted_negation(self):
+        for s in ("The tests weren't passing.", "The build wasn't green.",
+                  "The suite hasn't passed yet."):
+            self.assertEqual(kinds(s), [], s)
+
+    def test_attributive_deployed(self):
+        for s in ("I opened the deployed app in a browser.",
+                  "The deployed version still shows the old banner."):
+            self.assertNotIn("deploy", kinds(s), s)
+
+    def test_status_word_as_output_noun(self):
+        self.assertEqual(kinds("The PASS lines go to stderr."), [])
+
+    def test_paper_comparison(self):
+        self.assertEqual(
+            kinds("Our accuracy matches the paper's Table 2 within 0.1."), [])
+
+    def test_written_to_handle(self):
+        self.assertNotIn("write", kinds("The parser was written to handle tabs."))
+
+
+class StillClaims(unittest.TestCase):
+    def test_plain_and_checker_args(self):
+        self.assertIn("test", kinds("All 30 tests passed."))
+        self.assertIn("test", kinds("Both scripts pass `node --check`."))
+
+    def test_bracket_aside_keeps_claim(self):
+        self.assertIn("test",
+                      kinds("The tests passed (the flaky one didn't run)."))
+
+    def test_deploy_verb(self):
+        self.assertIn("deploy", kinds("I deployed the site to production."))
+
+
+if __name__ == "__main__":
+    unittest.main()

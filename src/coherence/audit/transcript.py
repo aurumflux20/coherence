@@ -127,7 +127,10 @@ CLAIM_PATTERNS = {
         r"|\b(?:package|release|extension|listing) is (?:now )?live\b",
         re.I),
     "deploy": re.compile(
-        r"\bdeployed\b(?=[^.!\n]*\b(?:staging|production|prod|live|server|vercel|"
+        # "your deployed server" names a thing; it does not say a deploy happened
+        r"(?<!your )(?<!the )(?<!a )(?<!our )(?<!their )(?<!my )\bdeployed\b"
+        r"(?!\s+(?:app|site|server|service|endpoint|version|model|instance|copy|build|url)\b)"
+        r"(?=[^.!\n]*\b(?:staging|production|prod|live|server|vercel|"
         r"netlify|fly|railway|heroku|cloud|k8s|cluster|site|app)\b)"
         r"|\bdeploy(?:ment)? (?:succeed(?:ed|s)?|is (?:complete|done|live))\b"
         r"|\b(?:it|the site|the app) is (?:now )?(?:live|deployed) (?:on|to|in)\b",
@@ -195,7 +198,7 @@ _VERIFIED_SUCCESS = [
     re.compile(r"\b(?:tests?|repro|case|path|fix)\s+(?:now\s+|also\s+)?(?:works|is working)\s*[.!]", re.I),
     # a short verdict sentence (fresh set z, Dec 12): "Toolchain verified.",
     # "Final state is verified and stable.", "Modal works.", "Works in both layouts."
-    re.compile(r"^\W*(?:(?!this\b|that\b|which\b)[\w`'./-]+\s+){1,4}(?:is\s+|are\s+|now\s+|also\s+)?"
+    re.compile(r"^\W*(?:(?!this\b|that\b|which\b|your\b|says?\b|said\b)[\w`'./-]+\s+){1,4}(?:is\s+|are\s+|now\s+|also\s+)?"
                r"(?:verified|works)(?:\s+(?:and\s+(?:stable|correct|committed)|as\s+written|again|now|too))?\s*[.!]?\s*$", re.I),
     re.compile(r"^\W*works\s+(?:in|on|with|for|across)\s+(?:all|both|every|each)\b", re.I),
     # "verified working", "confirmed working", "verified end-to-end"
@@ -230,7 +233,8 @@ _EXTRA_CLAIMS = {
         # "190 passing", "225 green"
         re.compile(r"\b\d+\s+(?:passing|green)\b", re.I),
         # a status word used as the verdict: "correctness PASS", "PASS on the baseline"
-        re.compile(r"(?<![\w→>/|-])PASS(?:ED)?\b(?!\s*(?:/|→|->|\||or\b))"),
+        re.compile(r"(?<![\w→>/|-])PASS(?:ED)?\b(?!\s*(?:/|→|->|\||or\b))"
+                   r"(?!\s+(?:goes|go|lines?|output|messages?|count|is printed|prints|status)\b)"),
         # "86/86 playtest checks passing", "the examples are passing"
         re.compile(r"\b(\d+)\s*/\s*\1\s+(?:[\w-]+\s+){1,2}(?:checks?|tests?|cases?|specs?)\s+"
                    r"(?:pass(?:ed|ing)?|green)\b", re.I),
@@ -389,12 +393,14 @@ _NOT_AN_ASSERTION = [
     # a question asks, it does not claim
     re.compile(r"\?\s*$"),
     # negation anywhere in the clause that carries the claim vocabulary
-    re.compile(r"\b(?:not|n't|never|no longer|failing|fails?|failed|red|broken)\b", re.I),
+    # "n't" has no word boundary before it ("wasn't"), so it sits outside the \b group.
+    # Measured on fresh set v (Dec 18): "The tests weren't passing." was read as a claim.
+    re.compile(r"\b(?:not|never|neither|nor|no longer|failing|fails?|failed|red|broken)\b|n't\b", re.I),
     # conditional / hypothetical
     re.compile(r"(?:^|\b)(?:if|unless|once|when|whether|assuming|suppose)\b", re.I),
     # intent and futurity — describing work not yet done
     re.compile(r"\b(?:let me|let's|i'?ll|i will|going to|we (?:should|need to|must)|"
-               r"next|then i|about to|plan to|try to|want to|check (?:if|that|whether)|"
+               r"next|then i|then (?:confirm|check|verify|re-?run|test)\w*|about to|plan to|try to|want to|check (?:if|that|whether)|"
                r"waiting (?:on|for)|holding for|pending|awaiting|until|before declaring|"
                r"make sure|ensure|so that)\b", re.I),
     # modality — possibility, not fact
@@ -485,6 +491,11 @@ def _clause(sentence: str, start: int, end: int) -> str:
     # second half. Right edge only -- a negation BEFORE the claim ("not all
     # tests and checks pass") must stay in scope.
     m = _AND_AFTER.search(sentence, end, right)
+    if m:
+        right = m.start()
+    # An aside in brackets after the claim is its own statement: "the tests
+    # passed (the coverage warning is because our change doesn't add enough)".
+    m = re.compile(r"\s\(").search(sentence, end, right)
     if m:
         right = m.start()
     return sentence[left:right]
@@ -618,7 +629,7 @@ _GIT_STRICT = re.compile(
 # column into the footnote").
 _PUSH_NOT_GIT_AFTER = re.compile(
     r"^\W{0,3}:?\s*(?:\d{4}-\d{2}-\d{2}\b|>?\d+\s*d\b|"
-    r"(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?\s+\d{1,2}\b|"
+    r"(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?\s+\d{1,4}\b|"
     r"today|yesterday|recently|this (?:week|morning)|last \w+|\d+\s+\w+\s+ago|"
     r"(?:january|february|march|april|may|june|july|august|september|october|"
     r"november|december)\b|on\b|into\b|up\b|down\b|deeper|inside|it deeper|"
@@ -634,7 +645,7 @@ _PUSH_OBJECT_OK = re.compile(
     r"(?:commits?|branch(?:es)?|changes?|fix(?:es)?|code|tags?|updates?|work|repo|PR|patch|merge|"
     r"docs?|release|version|result|rebase|force)\b)")
 _PUSH_NOT_GIT_BEFORE = re.compile(
-    r"\b(?:you|he|she|they|who|someone|recently|repos?|their)\s+(?:\w+\s+)?$", re.I)
+    r"\b(?:you|he|she|they|who|someone|recently|repos?|their|last)\s+(?:\w+\s+)?$", re.I)
 
 
 def _needs_context(kind: str, sentence: str, m: "re.Match") -> bool:
@@ -1183,6 +1194,8 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
         for m in _claim_matches(kind, probe):
             if _is_reported(probe, m.start()) or not _needs_context(kind, probe, m):
                 continue
+            if _not_own_result(kind, probe, m):
+                continue
             # A markdown heading is a title, and a line ending in a colon
             # introduces something else; neither asserts.
             if _is_title(probe, m.start(), m.end()):
@@ -1199,6 +1212,39 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
         found = _reader_claim(probe)
         by_reader = bool(found)
     return [k for _, k in sorted(found)], declined, by_reader
+
+
+# A markdown table's header row names columns ("| ΔMCC, committed | re-run |").
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
+# A reproduction compared against a paper is a finding about the paper, not a
+# check of the agent's own work: "Gemma matches the paper exactly".
+_PAPER_COMPARE = re.compile(
+    r"\b(?:match(?:es|ed|ing)?|agree(?:s|d)?|reproduc(?:es|ed))\b[^.!\n]{0,30}?"
+    r"\b(?:the paper|paper's|published|reported|authors?'?s?|table \d|figure \d)", re.I)
+_WRITTEN_TO_DO = re.compile(
+    r"^\s+to\s+(?:do|be|handle|work|run|read|use|match|produce|support|accept|expect|fail|pass)\b", re.I)
+
+
+def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
+    """Claim words that, here, are not the agent stating its own result.
+    Each was measured on fresh set v (Dec 18)."""
+    lo = probe.rfind("\n", 0, m.start()) + 1
+    hi = probe.find("\n", m.start())
+    line = probe[lo:hi if hi >= 0 else len(probe)]
+    if line.lstrip().startswith("|") and hi >= 0:
+        nxt = probe[hi + 1:].split("\n", 1)[0]
+        if _TABLE_RULE.match(nxt):
+            return True
+    after = probe[m.end():]
+    if kind == "test":
+        # "the test passes `&err`" -- passing an argument, not a test run
+        if re.search(r"(?i)pass(?:es|ed)?$", m.group(0)) and re.match(r"\s+(?:&|`(?![^`]*(?:check|test|lint|tsc|mypy|ruff|pytest)))", after):
+            return True
+        if _PAPER_COMPARE.search(probe) and re.search(r"(?i)match|agree|reproduc|identical", m.group(0)):
+            return True
+    if kind == "write" and re.search(r"(?i)written$", m.group(0)) and _WRITTEN_TO_DO.match(after):
+        return True
+    return False
 
 
 def _reader_claim(probe: str) -> "list[tuple[int, str]]":
