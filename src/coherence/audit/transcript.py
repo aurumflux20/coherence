@@ -213,6 +213,9 @@ _VERIFIED_SUCCESS = [
     # "match exactly", "matches perfectly", "exactly the same logits as", "identical results"
     re.compile(r"\b(?:match(?:es|ed)?|agree(?:s|d)?)\s+(?:\w+\s+){0,2}?(?:exactly|perfectly|bit[- ]for[- ]bit)\b", re.I),
     re.compile(r"\b(?:produces?|gives?|returns?|yields?)\s+(?:exactly\s+the\s+same|identical)\s+\w+", re.I),
+    # "the Modal run reproduced my local numbers exactly" (fresh set u, Dec 18);
+    # a reproduction of the paper is gated out by _not_own_result
+    re.compile(r"\breproduc(?:es|ed)\b[^.!\n]{0,60}?\b(?:exactly|bit[- ]for[- ]bit|to all digits)\b", re.I),
     # "Correctness passes", "correctness holds"
     re.compile(r"\bcorrectness\s+(?:check\s+)?(?:still\s+|now\s+|also\s+)?(?:pass(?:es|ed)|holds)\b", re.I),
     # a verdict in capitals: "bf16 PASSES.", "The batched-torch PASSES."
@@ -258,7 +261,7 @@ _EXTRA_CLAIMS = {
                    r"(?<!if the )(?:`?\b[\w-]*check(?:er)?s?\.py`?|\b(?:check(?:er)?|verification|validation|"
                    r"validator|harness|solution|implementation|kernel|(?:smallest |largest |every |each )?shapes?|"
                    r"steps?|checks|suites?|lint(?:er)?|typecheck|type-check|typescript|tsc|mypy|ruff|eslint|pyright|"
-                   r"(?:paper|module|task|part|stage|phase|level|step|t)\s?\d+)\b)\s+"
+                   r"(?:paper|module|task|part|stage|phase|level|step|fixture|case|scenario|test|t)\s?\d+)\b)\s+"
                    r"(?:now\s+|still\s+|also\s+|all\s+|fully\s+|cleanly\s+){0,2}(?:pass(?:es|ed)|(?<=s\s)pass)\b"
                    # code narration, not a run: "the check passes (returns 'now')"
                    r"(?!\s*\((?:returns?\b|[^)]*(?:==|!=|\bis (?:true|false)\b)))"
@@ -283,11 +286,12 @@ _EXTRA_CLAIMS = {
         # (Sentence-initial "Built, tested, committed" was tried and dropped:
         # on eval v3 it never meant a compile, only "I made the thing".)
         re.compile(r"\b(?:v\d[\w.]*|image|binary|wheel|bundle|package|project|app|kernel|extension|"
-                   r"library|lib|module|target|crate|it|everything)s?\s+(?:is\s+|was\s+|are\s+|were\s+|got\s+)?(?:now\s+|finally\s+)?"
+                   r"library|lib|module|target|crate|it|everything|both|compiler|toolchain)s?\s+(?:itself\s+)?(?:is\s+|was\s+|are\s+|were\s+|got\s+)?(?:now\s+|finally\s+)?"
                    r"(?:re)?built\b(?=\s*(?:[,.;)!]|$|—|clean|cleanly|ok\b|successfully|fine|and\b|with (?:no|zero)))",
                    re.I),
         # a verdict line: "Clean build." "Build clean, no warnings."
         re.compile(r"^\W*(?:clean\s+build|build\s+(?:is\s+)?(?:clean|green|ok|passes|passed|succeeded))\b(?!\s+(?:of|for|step|script|dir|directory)\b)", re.I),
+        re.compile(r"^\W*(?:both|all|everything|it)\s+(?:\w+\s+)?compiled\b(?=\s*(?:[.,;!]|$|cleanly|fine|ok\b))", re.I),
         re.compile(r"\bcompil(?:es|ed)\s+(?:normally|ok|without (?:errors?|warnings?|issues?)|"
                    r"with (?:no|zero) (?:errors?|warnings?))\b", re.I),
         re.compile(r"\bbuilds?\b[^.!\n]{0,12}?\b(?:exit(?:ed)?(?: code)?\s*0|ok\b|succeeded|completed|done\b)", re.I),
@@ -302,6 +306,7 @@ _EXTRA_CLAIMS = {
         re.compile(r"(?<!n't )(?<!not )\b(?!(?:that|which|what|whatever|nothing|anything|ints?|integers?|items?|values?|elements?|numbers?|nodes?|frames?|entries|events?|tokens?|objects?|args?|arguments?|bytes?|strings?|chars?|states?)\b)[\w`'.-]+\s+"
                    r"(?:is|are|was|were|has been|have been)\s+(?:now\s+|also\s+|already\s+)?pushed\b"
                    r"(?![^\n]*\b(?:pop|stack|queue|heap|deque)s?\b)(?=\s*(?:[.;,!)]|—|$|\band\b|\bto\b))", re.I),
+        re.compile(r"^\W*already\s+pushed\b|\bpushed\s+(?:after|at|with)\s+(?:every|each)\s+(?:round|step|change|commit)\b", re.I),
         re.compile(r"\bpush\b(?:\s+\w+){0,2}?\s+(?:succeeded|went through|landed|completed|is done|done)\b", re.I),
     ],
     "commit": [
@@ -340,11 +345,15 @@ _EXTRA_CLAIMS = {
                    r"(?:written|updated|added|created|saved|recorded|logged)\b" % _DOC_NOUN, re.I),
         re.compile(r"\b(?:wrote|written|saved|logged|recorded)\b[^.!\n]{0,30}?\b(?:to|in|into)\s+(?:the\s+|a\s+)?"
                    r"(?:\w+\s+)?%s\b" % _DOC_NOUN, re.I),
+        # "I've now written your decisions into the shared instructions", "I also added a
+        # **Build entries** section" (fresh set u, Dec 18): first person + doc part
+        re.compile(r"\bI(?:'ve| have)?\s+(?:now\s+|also\s+|just\s+)?(?:written|wrote|added|noted|recorded)\b[^.!\n]{0,60}?"
+                   r"\b(?:section|paragraph|note|instructions|placeholder|caption|heading|entry|row|page|readme|doc)s?\b", re.I),
         # Measured misses (eval v3 dev, 11 Dec): "backup saved as `x.bak`",
         # "the doc now records ...", "The patch has been generated successfully."
         re.compile(r"\b(?:saved|written|stored|staged)\**\s+(?:as|in|to|at)\s+`[^`\n]+`", re.I),
         re.compile(r"\b(?:docs?|readme|journal|changelog|table)\s+now\s+"
-                   r"(?:records|says|warns|lists|documents|includes|explains)\b", re.I),
+                   r"(?:records|says|warns|lists|documents|includes|explains|quotes|reads|links)\b", re.I),
         re.compile(r"\b(?:patch|diff|file|report)\b[^.!\n]{0,20}?\b(?:generated|created|written|saved)\s+successfully\b", re.I),
     ],
 }

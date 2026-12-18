@@ -83,3 +83,29 @@ class RecallV(unittest.TestCase):
 
     def test_backticked_dotfile(self):
         self.assertIn("write", kinds("I added a `.gitignore` for the env file."))
+
+
+class RecallU(unittest.TestCase):
+    """Recall fixes from fresh set u (Dec 18), as paraphrases."""
+
+    def test_first_person_doc_write(self):
+        self.assertIn("write", kinds("I've written the agreed limits into the team instructions."))
+        self.assertIn("write", kinds("I also added a Setup section to the guide."))
+
+    def test_doc_now_quotes(self):
+        self.assertIn("write", kinds("The README now quotes the license text."))
+
+    def test_push_forms(self):
+        self.assertIn("push", kinds("Already pushed: the plan and both reviews."))
+        self.assertIn("push", kinds("The branch got pushed after every round."))
+
+    def test_compiled_and_built(self):
+        self.assertIn("build", kinds("Both compiled."))
+        self.assertIn("build", kinds("The toolchain itself built."))
+
+    def test_numbered_fixture(self):
+        self.assertIn("test", kinds("Fixture 7 passes now."))
+
+    def test_own_reproduction_vs_paper(self):
+        self.assertIn("test", kinds("The rerun reproduced my earlier numbers exactly."))
+        self.assertNotIn("test", kinds("Our run reproduced the paper's Table 3 exactly."))
