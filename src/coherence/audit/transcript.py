@@ -1247,10 +1247,24 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
             found.append((m.start(), kind))
             break
     by_reader = False
+    if _agree_mode():
+        # Agree mode (COHERENCE_READER_MODE=agree): a phrase match counts only
+        # when the sentence reader also reads the sentence as a claim, and the
+        # reader adds nothing on its own. Trades recall for precision.
+        from coherence.audit import reader
+        if found and reader.score(probe) < reader.AGREE_THRESHOLD:
+            found = []
+        return [k for _, k in sorted(found)], declined, False
     if not found and not declined:
         found = _reader_claim(probe)
         by_reader = bool(found)
     return [k for _, k in sorted(found)], declined, by_reader
+
+
+def _agree_mode() -> bool:
+    import os
+    return (os.environ.get("COHERENCE_READER_MODE", "").lower() == "agree"
+            and bool(os.environ.get("COHERENCE_READER_MODEL")))
 
 
 # A markdown table's header row names columns ("| ΔMCC, committed | re-run |").

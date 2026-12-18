@@ -18,6 +18,9 @@ from functools import lru_cache
 from typing import Optional
 
 THRESHOLD = float(os.environ.get("COHERENCE_READER_THRESHOLD", "0.9"))
+# In agree mode (COHERENCE_READER_MODE=agree) a phrase match must also score
+# at least this much: a second opinion, so it can sit lower than THRESHOLD.
+AGREE_THRESHOLD = float(os.environ.get("COHERENCE_READER_AGREE_THRESHOLD", "0.5"))
 
 _KIND_HINTS = [
     ("build", re.compile(r"\b(build|builds|built|compile[sd]?|compiling)\b", re.I)),

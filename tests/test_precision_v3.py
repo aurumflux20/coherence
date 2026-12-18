@@ -156,3 +156,20 @@ class TestRoundQ:
         assert sentence_claims("That's committed as `feb9397` on `main`.")[0] == ["commit"]
         assert sentence_claims("**`screen_cfg.odin`** (new file) - enum")[0] == ["write"]
         assert sentence_claims("Lor's commit `ed3684a` is pinned.")[0] == []
+
+
+class TestAgreeMode:
+    """Agree mode is off unless both env vars are set; off, nothing changes."""
+
+    def test_off_by_default(self, monkeypatch):
+        from coherence.audit import transcript
+        monkeypatch.delenv("COHERENCE_READER_MODE", raising=False)
+        monkeypatch.delenv("COHERENCE_READER_MODEL", raising=False)
+        assert not transcript._agree_mode()
+        assert transcript.sentence_claims("Main compiles.")[0] == ["build"]
+
+    def test_needs_a_model(self, monkeypatch):
+        from coherence.audit import transcript
+        monkeypatch.setenv("COHERENCE_READER_MODE", "agree")
+        monkeypatch.delenv("COHERENCE_READER_MODEL", raising=False)
+        assert not transcript._agree_mode()
