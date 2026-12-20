@@ -173,3 +173,28 @@ class TestAgreeMode:
         monkeypatch.setenv("COHERENCE_READER_MODE", "agree")
         monkeypatch.delenv("COHERENCE_READER_MODEL", raising=False)
         assert not transcript._agree_mode()
+
+
+class TestRoundK:
+    """Measured on fresh set k (Dec 20): progress lines saying a part is written."""
+
+    def test_written_progress_found(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("Home template is written.", "Member portal and API are written.",
+                  "Rules engine written; now writing the geofence module.", "Big app router written.",
+                  "Status: CLI package and main are written.",
+                  "Core is about half done: email parsing is written.",
+                  "Domain tests are written; running them now before moving on.",
+                  "Both tools are written but haven't been run yet."):
+            assert sentence_claims(s)[0] == ["write"], s
+
+    def test_written_clauses_not_claims(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("Also, looking at how the test file is written - I need to understand.",
+                  "The advisor asked for one final check after the file is written.",
+                  "Client code is written as TypeScript modules.",
+                  "Some ARCHITECTURE claims were written from memory, so I'm checking each.",
+                  "The Modal examples are written from memory and haven't been run.",
+                  "The README is not written yet.", "The tuning file was never written.",
+                  "The files written so far are intact."):
+            assert sentence_claims(s)[0] == [], s

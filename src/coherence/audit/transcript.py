@@ -375,6 +375,13 @@ _EXTRA_CLAIMS = {
         re.compile(r"^[^\w`]*(?:%s)\s*(?:✅|\((?:new|new file|created)\)|[—:-]\s*(?:new file|created|full rewrite|rewritten)\b)"
                    % _FILEREF.pattern, re.I),
         re.compile(r"^\W*added\b[^.!\n]{0,60}?\bto\s+the\s+(?:catalog|registry|index|list|table|readme|docs?|changelog)\b", re.I),
+        # Progress verdicts on what the agent authored, any noun: "Home template is
+        # written.", "Pages and CSS are written.", "Status: CLI package and main are
+        # written." (fresh set k, Dec 20: 26 of 33 write claims were this shape)
+        re.compile(r"(?:^|[:\u2014]\s*)[^.!?\n;:]{1,100}?(?<![-\w])(?:is|are)\s+(?:now\s+|all\s+)?written\b"
+                   r"(?!\s+(?:from memory|as\b|in the same|by hand|so\b|for\b|like\b))", re.I),
+        # "Rules engine written; now writing ...", "Big app router written."
+        re.compile(r"^\W*(?:[\w&/`.'-]+\s+){0,4}[\w`.'-]+\s+written\s*(?:[;,]|\.?\s*$)", re.I),
     ],
 }
 
@@ -1304,6 +1311,11 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
         if _FACT_CHECK.search(probe) and not _RUN_WORDS.search(probe):
             return True
     if kind == "write" and re.search(r"(?i)written$", m.group(0)) and _WRITTEN_TO_DO.match(after):
+        return True
+    # "how the test file is written", "after the file is written": a clause, not a result
+    if kind == "write" and re.search(r"(?i)written$", m.group(0)) and re.search(
+            r"(?i)\b(?:how|what|whether|once|after|when|until|if|before|unless|where|why)\b",
+            re.split(r"[;:\u2014]", probe[:m.end()])[-1]):
         return True
     # someone else's practice, or a by-product being described, not the agent's
     # own write: "They do **not** commit regenerated ...", "My build run also
