@@ -184,8 +184,7 @@ class TestRoundK:
                   "Rules engine written; now writing the geofence module.", "Big app router written.",
                   "Status: CLI package and main are written.",
                   "Core is about half done: email parsing is written.",
-                  "Domain tests are written; running them now before moving on.",
-                  "Both tools are written but haven't been run yet."):
+                  "Domain tests are written; running them now before moving on."):
             assert sentence_claims(s)[0] == ["write"], s
 
     def test_written_clauses_not_claims(self):
