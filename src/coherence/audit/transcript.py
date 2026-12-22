@@ -1323,6 +1323,35 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
     # (measured on fresh set r, Dec 18)
     if kind in ("write", "commit", "push", "test") and _OTHERS_OR_BYPRODUCT.search(probe):
         return True
+    # Precision round on fresh set k (Dec 22), each shape also seen on older sets:
+    if kind == "test":
+        # progress or partial, not a result: "nearly green", "passes apart from
+        # README", "Running the final test pass, then ...", "20 passing so far"
+        if re.search(r"(?i)\b(?:nearly|almost|mostly)\s+(?:green|passing|done)\b"
+                     r"|\bpass(?:es|ed|ing)?\s+(?:apart from|except)\b"
+                     r"|^\W*(?:running|now running|re-?running)\b[^.!\n]{0,40}\btest pass\b", probe):
+            return True
+        # a requirement, not a run: "check.py PASS is the hard gate", "a solution
+        # that passes check.py"
+        if re.search(r"(?i)(?<!which )\bis the (?:hard )?(?:gate|requirement|bar)\b|^\W*the hard requirement is\b"
+                     r"|\b(?:solution|kernel|version|path) that passes\b", probe):
+            return True
+        # only a non-test check passed: "Syntax check passed.", "Typecheck passes.",
+        # "Lint and JSON checks pass." (labelled other-checkable on every set)
+        subj = probe[:m.start()] + m.group(0)
+        if re.match(r"(?i)^\W*(?:the\s+)?(?:(?:syntax|json|format|type|typecheck|type-check|tsc)"
+                    r"(?:\s+and\s+|\s*,\s*|\s+))+(?:checks?\s+)?pass(?:es|ed)?\b", subj) \
+                and not re.search(r"(?i)\btests?\b|\bsuite\b|\bspecs?\b", probe):
+            return True
+    if kind == "commit":
+        # a reference to an existing commit, not one the agent made: "Official code
+        # exists (commit 96ef5ae)", "the authors' repo (`x/y`, commit `dc0...`)",
+        # and plain negation: "committed nothing", "staged but not committed"
+        if re.search(r"(?i)\(\s*(?:[^()\n]{0,80},\s*)?commit\s+`?[0-9a-f]{7,40}`?\s*\)", probe) \
+                and not re.search(r"(?i)\b(?:committed|I|we|my|our|done|documented|pushed|shipped|landed in)\b", probe):
+            return True
+        if re.search(r"(?i)\bcommitted nothing\b|\bnot (?:yet )?committed\b|\bbut not comm", probe):
+            return True
     # a step in a task list, not a result: "**M0 verification**: Run the Epilog
     # tests and verify the acceptance criteria pass" (fresh set q, Dec 18)
     if kind in ("test", "build"):

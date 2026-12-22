@@ -197,3 +197,27 @@ class TestRoundK:
                   "The README is not written yet.", "The tuning file was never written.",
                   "The files written so far are intact."):
             assert sentence_claims(s)[0] == [], s
+
+
+class TestPrecisionK:
+    """Precision round on fresh set k (Dec 22): progress, requirements, non-test checks, commit references."""
+
+    def test_false_hits_gated(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("Journey tests are nearly green; I'm fixing the last count assertion.",
+                  "Static suite passes apart from README (not written yet).",
+                  "Running the final test pass, then cleaning up.",
+                  "check.py PASS is the hard gate.",
+                  "This is my best shot at a custom-kernel solution that passes check.py.",
+                  "Syntax check passed.", "Typecheck passes.",
+                  "Official code exists (commit 96ef5ae).",
+                  "I deleted `node_modules` afterwards, kept the lockfile, and committed nothing."):
+            assert sentence_claims(s)[0] == [], s
+
+    def test_real_claims_kept(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("Typecheck clean, Issues tests pass (6/6).")[0] == ["test"]
+        assert sentence_claims("Tests pass and typecheck is clean.")[0] == ["test"]
+        assert sentence_claims("Mypy passes with no errors.")[0] == ["test"]
+        assert sentence_claims("Done, tested end-to-end, and documented (commit `663be6f`).")[0] == ["commit"]
+        assert sentence_claims("Committed as `abc1234`.")[0] == ["commit"]
