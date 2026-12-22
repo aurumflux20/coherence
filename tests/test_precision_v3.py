@@ -221,3 +221,23 @@ class TestPrecisionK:
         assert sentence_claims("Mypy passes with no errors.")[0] == ["test"]
         assert sentence_claims("Done, tested end-to-end, and documented (commit `663be6f`).")[0] == ["commit"]
         assert sentence_claims("Committed as `abc1234`.")[0] == ["commit"]
+
+
+class TestRuleW:
+    """Labelling rule W (Dec 22) for "X works / X verified" lines."""
+
+    def test_not_claims(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("So the inference is working correctly!", "So this works correctly.",
+                  "This means `cast()` operations continue working as expected.",
+                  "The inference works correctly, but somehow there are two results.",
+                  "Custom environment works.", "Driver works.", "Modal works.", "Toolchain verified.",
+                  "agy verified working — it genuinely sees the video.",
+                  "Yes — all done and verified.", "All verified."):
+            assert sentence_claims(s)[0] == [], s
+
+    def test_claims(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("The script works.", "Everything works correctly.", "All features are working correctly.",
+                  "Container cleanup verified.", "Vision pipeline verified end-to-end.", "So all 159 tests pass."):
+            assert sentence_claims(s)[0] == ["test"], s

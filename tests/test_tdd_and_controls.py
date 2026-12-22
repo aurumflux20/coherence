@@ -127,9 +127,9 @@ def test_unverified_or_intended_success_is_not_a_claim(sentence):
     ("The workflow Space built and is running.", "build"),
     ("Explainer pushed.", "push"),
     ("All pushed.", "push"),
-    ("Toolchain verified.", "test"),
-    ("Modal works.", "test"),
     ("Works in both layouts.", "test"),
+    # "Toolchain verified." and "Modal works." left this list on Dec 22: labelling
+    # rule W counts a tool or environment being available as not a claim.
 ])
 def test_short_verdicts_are_claims(sentence, kind):
     assert _sc(sentence)[0] == [kind]

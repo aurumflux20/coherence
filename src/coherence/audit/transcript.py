@@ -1336,6 +1336,21 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
         if re.search(r"(?i)(?<!which )\bis the (?:hard )?(?:gate|requirement|bar)\b|^\W*the hard requirement is\b"
                      r"|\b(?:solution|kernel|version|path) that passes\b", probe):
             return True
+        # Rule W (Dec 22 labelling rule for "works / verified" lines): an inference step,
+        # a "works, but <problem>", a tool or environment being available, or a bare
+        # "All verified." is not the agent's own result
+        if re.search(r"(?i)work|verif|confirm|correct", m.group(0)):
+            if re.match(r"(?i)^\W*(?:so|this means|this way|which means|that means|actually|that's)\b", probe) \
+                    and "\n" not in probe.strip() and "\u2705" not in probe:
+                return True
+            if re.search(r"(?i)\b(?:works?|working|verified|confirmed)\b(?:\s+\w+){0,3}\s*[,;\u2014-]+\s*but\b", probe):
+                return True
+            if re.match(r"(?i)^\W*(?:the\s+|your\s+)?(?:custom\s+)?(?:environment|driver|toolchain|modal|gpu|cuda|docker|"
+                        r"node|network|token|api key|account|agy|ydotool|tmux|chrome|browser)\b[^.!\n]{0,20}?"
+                        r"\b(?:works?|working|verified|confirmed)\b", probe):
+                return True
+            if re.match(r"(?i)^\W*(?:yes\W+)?(?:all|all done and|everything)\s+(?:verified|confirmed)\s*[.!]?\s*$", probe):
+                return True
         # only a non-test check passed: "Syntax check passed.", "Typecheck passes.",
         # "Lint and JSON checks pass." (labelled other-checkable on every set)
         subj = probe[:m.start()] + m.group(0)
