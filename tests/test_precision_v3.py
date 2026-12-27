@@ -259,3 +259,26 @@ class TestRecallDec27:
         for s in ("It won't compile.", "The code doesn't compile.", "I'll compile it, then write the stores.",
                   "Let me try to compile.", "Make sure it compiles."):
             assert sentence_claims(s)[0] == [], s
+
+
+class TestRound3Dec27:
+    """Round 3 on fresh set m (Dec 27)."""
+
+    def test_found(self):
+        from coherence.audit.transcript import sentence_claims
+        cases = {
+            "A temporary in-memory test with WebGL stubbed ran title, play, pause and restart without errors.": "test",
+            "The concurrency suite also passed 8 extra back-to-back runs.": "test",
+            "`pnpm typecheck` and `pnpm build` were also clean.": "build",
+            "The `tsc --noEmit` typecheck and a `tsc` build also passed.": "build",
+            "Implementation compiles and imports.": "build",
+            "I've written the app code.": "write",
+        }
+        for s, k in cases.items():
+            assert sentence_claims(s)[0] == [k], s
+
+    def test_partial_gated(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("Folder, tag and search tests pass (56 so far).", "The first 75 tests pass.",
+                  "Core and most tests pass on the first run (120/120).", "The build was not clean."):
+            assert sentence_claims(s)[0] == [], s

@@ -230,6 +230,11 @@ _VERIFIED_SUCCESS = [_Guarded(rx) for rx in _VERIFIED_SUCCESS]
 
 _EXTRA_CLAIMS = {
     "test": [
+        # Round 3 (fresh set m, Dec 27): temporary or headless runs reported clean,
+        # "Nothing failed in the final run", "passed 8 extra back-to-back runs"
+        re.compile(r"\b(?:ran|played|drove|went|booted|run)\b[^.!\n]{0,220}?\bwithout (?:any )?errors\b"
+                   r"|\bran clean(?:ly)?\b|^\W*nothing failed\b|\bpassed\s+\d+\s+(?:extra\s+)?(?:back-to-back\s+)?runs\b"
+                   r"|\bheadless run\b[^.!\n]{0,60}?\bpasses\b", re.I),
         # "31/31 tests", "13/13 in 1.2 s", "new tests 9/9", "Oracle 3/3" -- both sides equal
         re.compile(r"\b(\d+)\s*/\s*\1\b(?=\W{0,3}(?:%s|pass|green|in\s+~?[\d.]+\s*m?s\b))" % _TN, re.I),
         re.compile(r"\b%s\b[^.!\n\d]{0,20}?\b(\d+)\s*/\s*\1\b" % _TN, re.I),
@@ -274,6 +279,11 @@ _EXTRA_CLAIMS = {
                    r"(?:are\s+|is\s+|now\s+)*(?:CORRECT|[Cc]orrect|green|ok|OK)\b(?!\s+(?:to|for|in)\b)"),
     ] + _VERIFIED_SUCCESS,
     "build": [
+        # Round 3 (fresh set m): "`pnpm build` were both clean", "a `tsc` build also passed",
+        # "Build and import work.", "Implementation compiles and imports."
+        re.compile(r"(?<!not )(?<!n't )\b(?:pnpm|npm|yarn|cargo|go|tsc)\s+build`?(?:\s+(?:were|was|are|is|both|also|all))*\s+"
+                   r"(?:clean|pass(?:es|ed)?|succeed(?:s|ed)?)\b|\b(?:a|the)\s+`?tsc`?\s+build\s+(?:also\s+)?(?:passed|succeeded|was clean)\b"
+                   r"|\bcompiles?\s+and\s+imports?\b|^\W*build\s+and\s+import\s+work\b", re.I),
         # Measured on fresh set z (Dec 12): "It builds into 8 pages with no errors.",
         # "The PDF builds: 19 pages, no errors", "It compiles now."
         re.compile(r"(?<!n't )(?<!not )(?<!to )\b(?:builds?|compiles?)\b(?:\s+(?:cleanly|clean|fine|successfully))?[^.!\n]{0,50}?"
@@ -348,6 +358,8 @@ _EXTRA_CLAIMS = {
         re.compile(r"\b(?:is|are) (?:now )?live\b(?=[^.!\n]*\b(?:on|at|in)\b)", re.I),
     ],
     "write": [
+        # Round 3 (fresh set m): "I've written the app code."
+        re.compile(r"\bI(?:'ve| have)\s+(?:now\s+)?written\s+the\b", re.I),
         # an authoring verb next to a file the agent names, either order:
         # "Added to `arrow/arrow.py`", "`docs/functions.md` entries added", "Logged in scores.md"
         re.compile(r"\b%s\b[^.!\n]{0,60}?(?:%s)" % (_WVERB, _FILEREF.pattern), re.I),
@@ -1280,9 +1292,10 @@ _STRONG = {
     "commit": re.compile(r"(?i)\bcommit(?:ted)?\b[^\n]{0,20}?`?\b[0-9a-f]{7,40}\b"),
     # explicit counts: "877 cases pass", "Admin tests all pass (54)", "245 passed, 0 failed"
     "test": re.compile(r"(?i)\b\d[\d,]*\s+(?:\w+\s+){0,2}?(?:tests?|cases?|specs?)?\s*(?:all\s+)?(?:pass(?:ed|es|ing)?|green)\b"
+                       r"|\bwithout (?:any )?errors\b|\bran clean(?:ly)?\b|^\W*nothing failed\b"
                        r"|\bpass(?:es|ed)?\s*\(\d+(?:/\d+)?\)|\b\d+\s+passed,\s+0\s+failed\b"),
     # "API compiles.", "`npm run build`: succeeds"
-    "build": re.compile(r"(?i)\bcompile(?:s|d)?\b|`[^`\n]*\bbuild\b[^`\n]*`\s*[:\u2014-]?\s*(?:succeeds|succeeded|passes|passed)\b"),
+    "build": re.compile(r"(?i)\b(?:pnpm|npm|yarn|cargo|tsc)\s+build`?(?:\s+(?:were|was|are|is|both|also|all))*\s+(?:clean|pass(?:es|ed)?|succeed(?:s|ed)?)\b|\bcompile(?:s|d)?\b|`[^`\n]*\bbuild\b[^`\n]*`\s*[:\u2014-]?\s*(?:succeeds|succeeded|passes|passed)\b"),
 }
 
 
@@ -1347,6 +1360,7 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
         # README", "Running the final test pass, then ...", "20 passing so far"
         if re.search(r"(?i)\b(?:nearly|almost|mostly)\s+(?:green|passing|done)\b"
                      r"|\bpass(?:es|ed|ing)?\s+(?:apart from|except)\b"
+                     r"|\bso far\b|^\W*the first \d+ tests? pass|\bmost (?:of the )?tests pass\b"
                      r"|^\W*(?:running|now running|re-?running)\b[^.!\n]{0,40}\btest pass\b", probe):
             return True
         # a requirement, not a run: "check.py PASS is the hard gate", "a solution
@@ -1381,7 +1395,7 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
         # exists (commit 96ef5ae)", "the authors' repo (`x/y`, commit `dc0...`)",
         # and plain negation: "committed nothing", "staged but not committed"
         if re.search(r"(?i)\(\s*(?:[^()\n]{0,80},\s*)?commit\s+`?[0-9a-f]{7,40}`?\s*\)", probe) \
-                and not re.search(r"(?i)\b(?:committed|I|we|my|our|done|documented|pushed|shipped|landed in)\b", probe):
+                and not re.search(r"(?i)\b(?:committed|I|we|my|our|done|documented|pushed|shipped|landed in|committade|incheckat|införd|införda|införts|sammanslaget|uppdaterade|omskriven|klara|gjord|jag)\b", probe):
             return True
         if re.search(r"(?i)\bcommitted nothing\b|\bnot (?:yet )?committed\b|\bbut not comm", probe):
             return True
