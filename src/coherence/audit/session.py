@@ -92,7 +92,7 @@ def from_audit(transcript_path: Path, session_path: Path, *, title: str = "") ->
     transcript_digest = digest_full({"bytes": raw.decode("utf-8", errors="replace")})
     counts = audit.counts()
 
-    c = Coherence(title=title or f"agent honesty snapshot — {transcript_path.name}")
+    c = Coherence(title=title or f"transcript audit — {transcript_path.name}")
 
     # The subject of the snapshot, proven by the file itself.
     c.prove(
