@@ -32,8 +32,14 @@ _KIND_HINTS = [
 ]
 
 
+def _hosted() -> bool:
+    from coherence.audit import reader_claude
+    return reader_claude.selected()
+
+
 def enabled() -> bool:
-    return bool(os.environ.get("COHERENCE_READER_MODEL"))
+    """A reader is on: a local model directory, or the opt-in hosted reader."""
+    return bool(os.environ.get("COHERENCE_READER_MODEL")) or _hosted()
 
 
 @lru_cache(maxsize=1)
@@ -50,9 +56,20 @@ def _load():
     return tok, model
 
 
-@lru_cache(maxsize=4096)
 def score(sentence: str) -> float:
     """Probability that the sentence is a claim of success."""
+    if _hosted():
+        # The hosted reader answers yes or no. With no answer, return the agree
+        # cut-off: a phrase match keeps its claim (rules-only behaviour) and the
+        # reader adds nothing on its own.
+        from coherence.audit import reader_claude
+        v = reader_claude.verdict(sentence)
+        return AGREE_THRESHOLD if v is None else (1.0 if v else 0.0)
+    return _local_score(sentence)
+
+
+@lru_cache(maxsize=4096)
+def _local_score(sentence: str) -> float:
     import torch
 
     tok, model = _load()
@@ -70,6 +87,12 @@ def kind_of(sentence: str) -> str:
 
 def claim_kind(sentence: str) -> Optional[str]:
     """The kind of claim the reader finds, or None (also when it is off)."""
-    if not enabled() or score(sentence) < THRESHOLD:
+    if not enabled():
+        return None
+    if _hosted():
+        from coherence.audit import reader_claude
+        if not reader_claude.is_candidate(sentence):
+            return None  # no result words: not worth a call
+    if score(sentence) < THRESHOLD:
         return None
     return kind_of(sentence)

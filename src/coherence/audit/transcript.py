@@ -1321,8 +1321,9 @@ _STRONG = {
 
 def _agree_mode() -> bool:
     import os
+    from coherence.audit import reader
     return (os.environ.get("COHERENCE_READER_MODE", "").lower() in ("agree", "hybrid")
-            and bool(os.environ.get("COHERENCE_READER_MODEL")))
+            and reader.enabled())
 
 
 def _hybrid_mode() -> bool:

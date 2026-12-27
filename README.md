@@ -306,6 +306,18 @@ unzip coherence-reader-0.13.0b1.zip -d ~/.coherence-reader
 COHERENCE_READER_MODEL=~/.coherence-reader coherence audit <session>.jsonl
 ```
 
+**Optional: the hosted reader.** Uses Claude, on your own Anthropic account and at your own cost,
+as the second reader. It is off unless you turn it on, and the on-machine reader stays the default.
+Only sentences that look like claims of success are sent, never whole transcripts, and Coherence
+shows a notice and sends nothing until you accept it:
+
+```bash
+pip install "coherence-check[claude]"
+ant auth login            # or set ANTHROPIC_API_KEY
+COHERENCE_READER_BACKEND=claude COHERENCE_READER_MODE=hybrid \
+  COHERENCE_CLAUDE_READER_CONSENT=yes coherence audit <session>.jsonl
+```
+
 ---
 
 ## 60-second look
