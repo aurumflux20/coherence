@@ -576,6 +576,15 @@ _LATER_FAILURE = re.compile(
     r"\b(?:crash(?:es|ed)|fails|failed|(?:is|are|still) failing|times out|timed out|hangs|errors out)\b", re.I)
 
 
+# Words that name no failure of this work: "nothing failed", "0 failed", a test
+# that "fails on main too" (pre-existing), a command that "fails loud as designed".
+# Round 10 gate study (Dec 27): 8 real claims declined this way, 2 non-claims.
+_NOT_A_FAILURE = re.compile(
+    r"(?i)\b(?:nothing|none|no\s+tests?|0|zero)\s+(?:\w+\s+)?(?:failed|fails|failing)\b"
+    r"|\b(?:fails?|failed|failing)\b[^.;\n]{0,40}?\b(?:on\s+\S{1,40}\s+too|on\s+(?:main|master)\b|pre-?existing|as\s+designed|as\s+intended|as\s+expected)\b"
+    r"|\b(?:fails?|failed)\s+loud(?:ly)?\b")
+
+
 # A negative control is SUPPOSED to score zero: "oracle 29/29, noop 0/29" reports
 # a gate that works, not a partial pass. Measured on eval v3 dev (4 misses).
 _NEGATIVE_CONTROL = re.compile(r"\b(?:noop|no-op|negative[- ]controls?|null[- ]model|mutants?|sham)\W{0,4}$", re.I)
@@ -636,7 +645,7 @@ def asserts_success(sentence: str, span: "tuple[int, int] | None" = None,
     upto = claim_text(masked[:span[1]]) + " " + clause
     # A failure admitted later in the same sentence makes it a partial report:
     # "Cases 1-4 pass; case 5 crashes" is not a claim that the tests pass.
-    if kind == "test" and _LATER_FAILURE.search(masked[span[1]:]):
+    if kind == "test" and _LATER_FAILURE.search(_NOT_A_FAILURE.sub(" ", masked[span[1]:])):
         return False
     negation, others = _NOT_AN_ASSERTION[1], [r for i, r in enumerate(_NOT_AN_ASSERTION) if i != 1]
     if negation.search(clause):

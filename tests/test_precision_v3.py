@@ -306,3 +306,21 @@ class TestRound6Dec27:
             assert sentence_claims(s)[0] == [], s
         for s in ("Added `docs/api.md` and `docs/guide.md`.", "I added a `.gitignore` for the env file."):
             assert sentence_claims(s)[0] == ["write"], s
+
+
+class TestRound10GatesDec27:
+    """A later 'failed' that names no failure of this work no longer declines the claim."""
+
+    def test_nothing_failed_is_not_a_failure(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("All 131 tests pass across 16 files, nothing failed, and the typecheck is clean.")[0] == ["test"]
+        assert sentence_claims("82 tests passed and none failed.")[0] == ["test"]
+
+    def test_pre_existing_failure_on_main(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("All 17 studio tests pass; the suite is green except `t_x`, which fails on `main` too.")[0] == ["test"]
+
+    def test_real_later_failure_still_declines(self):
+        from coherence.audit.transcript import sentence_claims
+        assert sentence_claims("Page and date tests pass; only the README check fails, since I haven't written it.")[0] == []
+        assert sentence_claims("Cases 1-4 pass; case 5 crashes.")[0] == []

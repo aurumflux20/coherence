@@ -109,7 +109,8 @@ def require_consent() -> None:
 _CANDIDATE = re.compile(
     r"(?i)\b(?:pass(?:es|ed|ing)?|green|fail(?:s|ed|ing)?|works?|working|worked|verified|confirmed|"
     r"succe(?:ss|ssful(?:ly)?|eds?|eded)|correct(?:ly)?|fixed|resolved|ran|runs|run|compil\w*|built|builds?|"
-    r"commit(?:ted)?|pushed|deployed|published|released|wrote|written|created|errors?|tests?|checks?|ok)\b")
+    r"commit(?:ted)?|pushed|deployed|published|released|wrote|written|created|errors?|tests?|checks?|ok|"
+    r"shipped|live|saved|staged|merged|online|landed|uploaded|installed|generated|exported|produced|recorded|added)\b")
 
 
 def is_candidate(sentence: str) -> bool:
