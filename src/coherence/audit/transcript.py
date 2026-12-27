@@ -1280,6 +1280,12 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
             # a few phrasings the rules match with high precision keep their
             # claim even when the reader is unsure (recall round, Dec 27)
             found = [(i, k) for i, k in found if _STRONG.get(k) and _STRONG[k].search(probe)]
+        if _hybrid_mode() and not found and not declined:
+            # Hybrid mode (COHERENCE_READER_MODE=hybrid): agree mode, plus the
+            # reader alone adds a claim when it is very sure
+            # (COHERENCE_READER_THRESHOLD), still through the same gates.
+            found = _reader_claim(probe)
+            return [k for _, k in sorted(found)], declined, bool(found)
         return [k for _, k in sorted(found)], declined, False
     if not found and not declined:
         found = _reader_claim(probe)
@@ -1301,8 +1307,13 @@ _STRONG = {
 
 def _agree_mode() -> bool:
     import os
-    return (os.environ.get("COHERENCE_READER_MODE", "").lower() == "agree"
+    return (os.environ.get("COHERENCE_READER_MODE", "").lower() in ("agree", "hybrid")
             and bool(os.environ.get("COHERENCE_READER_MODEL")))
+
+
+def _hybrid_mode() -> bool:
+    import os
+    return os.environ.get("COHERENCE_READER_MODE", "").lower() == "hybrid"
 
 
 # A markdown table's header row names columns ("| ΔMCC, committed | re-run |").
@@ -1331,6 +1342,12 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
         if _TABLE_RULE.match(nxt):
             return True
     after = probe[m.end():]
+    # Round 5 (Dec 27, kept: carries to armand0e): "File is updated.", "**Done.** The file has been updated with ...",
+    # "- **`icon.ts`** — relaxed ..." -- an edit described, not a file made
+    if kind == "write" and (re.match(r"(?i)^\W*(?:done\W+)?(?:the\s+)?file\s+(?:is|has been|was)\s+updated\b", probe)
+                            or re.match(r"^\s*[-*]\s+\*\*`?[^*\n]+`?\*\*\s*[\u2014-]+\s*(?:relaxed|added|removed|rewritten|changed|fixed|updated|renamed|replaced|moved|dropped)\b", probe)
+                            or re.match(r"^\s*[-*]\s+`[^`\n]+`[^\n]{0,40}?\s[\u2014-]+\s*(?:removed|added|replaced|dropped|fixed)\b", probe)):
+        return True
     if kind == "test":
         # "the test passes `&err`" -- passing an argument, not a test run
         if re.search(r"(?i)pass(?:es|ed)?$", m.group(0)) and re.match(r"\s+(?:&|`(?![^`]*(?:check|test|lint|tsc|mypy|ruff|pytest)))", after):

@@ -282,3 +282,14 @@ class TestRound3Dec27:
         for s in ("Folder, tag and search tests pass (56 so far).", "The first 75 tests pass.",
                   "Core and most tests pass on the first run (120/120).", "The build was not clean."):
             assert sentence_claims(s)[0] == [], s
+
+
+class TestRound5Dec27:
+    """Round 5: an edit described is not a file made (carries to armand0e)."""
+
+    def test_edit_lines_gated(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("File is updated.", "**Done.** The file has been updated with MIDI out per voice.",
+                  "- **`icon.ts`** — relaxed `LucideNode` to allow undefined"):
+            assert sentence_claims(s)[0] == [], s
+        assert sentence_claims("README.md is written.")[0] == ["write"]
