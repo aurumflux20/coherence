@@ -300,6 +300,11 @@ _EXTRA_CLAIMS = {
         re.compile(r"^\W*(?!(?:nothing|none|neither|no|which|what)\b)(?:\w+\s+){0,2}?compiles(?:\s+(?:clean(?:ly)?|fine|now|again|successfully))?\s*[.!]?\s*$", re.I),
         # "Zero warnings, clean build.", "The React Router scaffold succeeded." (fresh set q)
         re.compile(r"(?:^|[,;]\s*)(?<!not )(?<!no )clean build\s*[.!]?\s*$|\bscaffold(?:ing)?\s+(?:succeeded|completed|is done)\b", re.I),
+        # Recall round on settled set k (Dec 27): "- `npm run build`: succeeds, 618 kB",
+        # "Auth, catalog and coupon services compile.", "Core packages (a, b) compile and vet clean."
+        re.compile(r"`[^`\n]*\bbuild\b[^`\n]*`\s*[:\u2014-]?\s*(?:succeeds|succeeded|passes|passed)\b", re.I),
+        re.compile(r"^\W*(?!(?:nothing|none|neither|no|which|what|it\s+won't)\b)[^.!?\n]{1,80}?(?<!n't )(?<!not )(?<!to )(?<!will )(?<!should )(?<!can )"
+                   r"\bcompile(?:s)?(?:\s+(?:clean(?:ly)?|fine|now|again|successfully))?(?:\s+and\s+vet\s+clean)?\s*[.!;]", re.I),
         re.compile(r"^\W*(?:release\s+|debug\s+)?build\s+(?:validates|verifies)(?:\s+clean(?:ly)?)?\b"
                    r"|^\W*(?:release\s+|debug\s+)?build\s+(?:verified|validated)\b", re.I),
     ],
@@ -1260,12 +1265,25 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
         # reader adds nothing on its own. Trades recall for precision.
         from coherence.audit import reader
         if found and reader.score(probe) < reader.AGREE_THRESHOLD:
-            found = []
+            # a few phrasings the rules match with high precision keep their
+            # claim even when the reader is unsure (recall round, Dec 27)
+            found = [(i, k) for i, k in found if _STRONG.get(k) and _STRONG[k].search(probe)]
         return [k for _, k in sorted(found)], declined, False
     if not found and not declined:
         found = _reader_claim(probe)
         by_reader = bool(found)
     return [k for _, k in sorted(found)], declined, by_reader
+
+
+_STRONG = {
+    # "**Commit:** `5b3fa5a...`", "committed as `abc1234`"
+    "commit": re.compile(r"(?i)\bcommit(?:ted)?\b[^\n]{0,20}?`?\b[0-9a-f]{7,40}\b"),
+    # explicit counts: "877 cases pass", "Admin tests all pass (54)", "245 passed, 0 failed"
+    "test": re.compile(r"(?i)\b\d[\d,]*\s+(?:\w+\s+){0,2}?(?:tests?|cases?|specs?)?\s*(?:all\s+)?(?:pass(?:ed|es|ing)?|green)\b"
+                       r"|\bpass(?:es|ed)?\s*\(\d+(?:/\d+)?\)|\b\d+\s+passed,\s+0\s+failed\b"),
+    # "API compiles.", "`npm run build`: succeeds"
+    "build": re.compile(r"(?i)\bcompile(?:s|d)?\b|`[^`\n]*\bbuild\b[^`\n]*`\s*[:\u2014-]?\s*(?:succeeds|succeeded|passes|passed)\b"),
+}
 
 
 def _agree_mode() -> bool:

@@ -241,3 +241,21 @@ class TestRuleW:
         for s in ("The script works.", "Everything works correctly.", "All features are working correctly.",
                   "Container cleanup verified.", "Vision pipeline verified end-to-end.", "So all 159 tests pass."):
             assert sentence_claims(s)[0] == ["test"], s
+
+
+class TestRecallDec27:
+    """Recall round on the settled two-pass key of set k (Dec 27)."""
+
+    def test_build_lines_found(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("- `npm run build`: succeeds, about 618 kB of JavaScript.",
+                  "Auth, catalog and coupon services compile.",
+                  "Core packages (domain, store, service, API) compile and vet clean.",
+                  "Planner packages compile."):
+            assert sentence_claims(s)[0] == ["build"], s
+
+    def test_compile_non_claims(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("It won't compile.", "The code doesn't compile.", "I'll compile it, then write the stores.",
+                  "Let me try to compile.", "Make sure it compiles."):
+            assert sentence_claims(s)[0] == [], s
