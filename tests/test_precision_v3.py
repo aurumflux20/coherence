@@ -293,3 +293,16 @@ class TestRound5Dec27:
                   "- **`icon.ts`** — relaxed `LucideNode` to allow undefined"):
             assert sentence_claims(s)[0] == [], s
         assert sentence_claims("README.md is written.")[0] == ["write"]
+
+
+class TestRound6Dec27:
+    """Round 6: an edit inside a file described is not a file made (base guide)."""
+
+    def test_code_edits_gated(self):
+        from coherence.audit.transcript import sentence_claims
+        for s in ("- `pylint/utils/utils.py`: added `_check_regexp_csv`, a comma splitter",
+                  "- Added a shared `_is_ignored_file` helper in `x.py`.",
+                  "I updated the `user:pass` portion of the regex."):
+            assert sentence_claims(s)[0] == [], s
+        for s in ("Added `docs/api.md` and `docs/guide.md`.", "I added a `.gitignore` for the env file."):
+            assert sentence_claims(s)[0] == ["write"], s

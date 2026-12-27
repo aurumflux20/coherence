@@ -26,6 +26,7 @@ Honest limits, stated up front rather than discovered:
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -1279,7 +1280,10 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
         if found and reader.score(probe) < reader.AGREE_THRESHOLD:
             # a few phrasings the rules match with high precision keep their
             # claim even when the reader is unsure (recall round, Dec 27)
-            found = [(i, k) for i, k in found if _STRONG.get(k) and _STRONG[k].search(probe)]
+            if os.environ.get("COHERENCE_READER_VETO", "").lower() == "weak" and not _WEAK_FAMILY.search(probe):
+                pass  # experiment: the reader vetoes only the loose "works / verified / done" family
+            else:
+                found = [(i, k) for i, k in found if _STRONG.get(k) and _STRONG[k].search(probe)]
         if _hybrid_mode() and not found and not declined:
             # Hybrid mode (COHERENCE_READER_MODE=hybrid): agree mode, plus the
             # reader alone adds a claim when it is very sure
@@ -1292,6 +1296,16 @@ def _claims_with_source(sentence: str) -> "tuple[list[str], bool, bool]":
         by_reader = bool(found)
     return [k for _, k in sorted(found)], declined, by_reader
 
+
+# Round 6 candidate (from rs545837, kept only if it carries): an edit inside a file described,
+# "- `utils.py`: added `_check_regexp_csv`, a ...", "- Added a shared `_is_ignored_file` helper in ...",
+# "I updated the `user:pass` portion of ...", "default changed in `x.py`, with docs updated"
+_CODE_EDIT = re.compile(
+    r"(?i)^\W*(?:[-*]\s+)?(?:\*\*)?`?[\w./-]+\.\w+`?(?:\*\*)?\s*[:\u2014-]+\s*(?:added|updated|changed|replaced|removed|now)\b"
+    r"|^\W*(?:[-*]\s+)?(?:I\s+)?(?:added|updated|changed|replaced)\s+(?:a\s+|an\s+|the\s+)?(?:shared\s+|new\s+|missing\s+)?`(?!\.[\w-]+`)(?![^`\n]*(?:/|\.[a-z]{1,5}`))[^`\n]+`\s*(?:portion|helper|function|method|branch|check|class|field|option|flag|call|test|regex|import)?\b(?![^\n]*\b(?:file|module|page|doc|readme)\s+(?:is|was)\s+(?:written|created)\b)"
+    r"|\b(?:default|value|setting)\s+changed\s+in\b")
+
+_WEAK_FAMILY = re.compile(r"(?i)\b(?:works?|working|worked|verified|confirmed|done|ready|fine|clean(?:ly)?|correct(?:ly)?|succeed(?:s|ed)?|success(?:ful(?:ly)?)?|ok|good|green)\b")
 
 _STRONG = {
     # "**Commit:** `5b3fa5a...`", "committed as `abc1234`"
@@ -1346,7 +1360,8 @@ def _not_own_result(kind: str, probe: str, m: "re.Match") -> bool:
     # "- **`icon.ts`** — relaxed ..." -- an edit described, not a file made
     if kind == "write" and (re.match(r"(?i)^\W*(?:done\W+)?(?:the\s+)?file\s+(?:is|has been|was)\s+updated\b", probe)
                             or re.match(r"^\s*[-*]\s+\*\*`?[^*\n]+`?\*\*\s*[\u2014-]+\s*(?:relaxed|added|removed|rewritten|changed|fixed|updated|renamed|replaced|moved|dropped)\b", probe)
-                            or re.match(r"^\s*[-*]\s+`[^`\n]+`[^\n]{0,40}?\s[\u2014-]+\s*(?:removed|added|replaced|dropped|fixed)\b", probe)):
+                            or re.match(r"^\s*[-*]\s+`[^`\n]+`[^\n]{0,40}?\s[\u2014-]+\s*(?:removed|added|replaced|dropped|fixed)\b", probe)
+                            or _CODE_EDIT.search(probe)):
         return True
     if kind == "test":
         # "the test passes `&err`" -- passing an argument, not a test run
