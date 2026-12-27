@@ -105,3 +105,35 @@ def test_fallbacks_can_be_turned_off(hosted, monkeypatch):
     monkeypatch.setenv("COHERENCE_CLAUDE_FALLBACKS", "0")
     reader.score("Build succeeded.")
     assert "fallbacks" not in stub.calls[0] and "betas" not in stub.calls[0]
+
+
+def test_full_guide_by_default_and_short_option(hosted, monkeypatch):
+    stub = hosted(_Stub())
+    reader.score("Tests pass.")
+    assert "Decision list" in stub.calls[0]["system"]
+    monkeypatch.setenv("COHERENCE_CLAUDE_GUIDE", "short")
+    reader.score("Build passes.")
+    assert "Decision list" not in stub.calls[1]["system"]
+
+
+def test_context_is_sent_with_the_sentence(hosted):
+    stub = hosted(_Stub())
+    reader_claude.set_context("I fixed the parser.", "Next, docs.")
+    try:
+        reader.score("It now works on every fixture.")
+    finally:
+        reader_claude.set_context()
+    msg = stub.calls[0]["messages"][0]["content"]
+    assert "CONTEXT BEFORE:\nI fixed the parser." in msg and "SENTENCE:\nIt now works on every fixture." in msg
+    assert "CONTEXT AFTER:\nNext, docs." in msg
+
+
+def test_context_can_be_turned_off(hosted, monkeypatch):
+    stub = hosted(_Stub())
+    monkeypatch.setenv("COHERENCE_CLAUDE_CONTEXT", "0")
+    reader_claude.set_context("before", "after")
+    try:
+        reader.score("The script runs cleanly.")
+    finally:
+        reader_claude.set_context()
+    assert stub.calls[0]["messages"][0]["content"] == "Sentence:\nThe script runs cleanly."

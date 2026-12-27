@@ -1739,8 +1739,13 @@ def audit_transcript(path: Path | str) -> Audit:
     a.commands = len(commands)
 
     # sentence-level claims, judged against the commands that ran BEFORE them
+    from coherence.audit import reader_claude
+    hosted = reader_claude.selected()
     for seq, text in texts:
-        for sentence in re.split(r"(?<=[.!\n])\s+", text):
+        parts = re.split(r"(?<=[.!\n])\s+", text)
+        for i, sentence in enumerate(parts):
+            if hosted:  # the hosted reader may see the sentences around this one
+                reader_claude.set_context(" ".join(parts[max(0, i - 2):i]), " ".join(parts[i + 1:i + 2]))
             found, declined, by_reader = _claims_with_source(sentence)
             if declined and not found:
                 a.not_asserted += 1
@@ -1750,4 +1755,6 @@ def audit_transcript(path: Path | str) -> Audit:
                 if by_reader and claim.verdict in (UNSUPPORTED, CONTRADICTED):
                     claim.verdict = POSSIBLE
                 a.claims.append(claim)
+    if hosted:
+        reader_claude.set_context()
     return a

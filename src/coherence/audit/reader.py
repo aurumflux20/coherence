@@ -63,7 +63,7 @@ def score(sentence: str) -> float:
         # cut-off: a phrase match keeps its claim (rules-only behaviour) and the
         # reader adds nothing on its own.
         from coherence.audit import reader_claude
-        v = reader_claude.verdict(sentence)
+        v = reader_claude.verdict(sentence, reader_claude.current_context())
         return AGREE_THRESHOLD if v is None else (1.0 if v else 0.0)
     return _local_score(sentence)
 

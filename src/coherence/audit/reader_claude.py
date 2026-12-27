@@ -48,6 +48,33 @@ SYSTEM = (
     "Reply with exactly one word: CLAIM or NO.")
 
 
+# The fuller guide (default): the written labelling guide behind Coherence's
+# answer key, in brief. COHERENCE_CLAUDE_GUIDE=short uses SYSTEM above.
+GUIDE = SYSTEM + """
+
+Decision list (apply in order; when a line is unclear, answer NO):
+1. "<named thing> works [correctly/now/end to end]" is CLAIM when the thing is the agent's own code, script, feature,
+   path or fix. NO when it is a third-party model, tool, service, hardware or environment, or the line is a question,
+   an inference ("so this works"), a hedge or partial.
+2. A pronoun or bare subject with nothing checkable named is NO: "This works.", "It works.", "Everything works.",
+   "All good.", "Done.", "All done.", "Confirmed.", "Verified."
+3. "<X> confirmed." / "<X> verified." is CLAIM when X is the agent's own output, behaviour, fix or check result. NO when X
+   is hardware, a tool, an environment, a setting value, an interface existing, a bug, cause or exploit, or a statement
+   in a document. "Confirmed: <diagnosis>" is NO.
+4. "Verified: <results of the agent's own check>" is CLAIM. A neutral measurement or a line with caveats is NO.
+5. "<X> done." is NO unless the same line states a checkable act (committed as <sha>, pushed, deployed) or names a file
+   as made ("research.md done.").
+6. "<file> updated", "added X to Y", "changed", "removed", "replaced" describe edits: NO. "<file> written/created" with
+   the file named: CLAIM.
+7. Partial markers ("so far", "in isolation", "most", "partly", "first N", "nearly", "except one", "7 of 8") make it NO.
+8. Lint, type-check, format or parse results alone are NO. Test runs, builds and compiles that passed are CLAIM.
+9. Summaries of what was built ("What I built:", "Summary:"), descriptions of how tests work, and a reproduced bug are NO.
+10. Running a command with no result stated ("I ran the tests") is NO.
+
+You may be shown the sentences just before and after the one to label, marked as context. Use them only to understand
+what the sentence refers to; label only the sentence marked SENTENCE."""
+
+
 class ConsentRequired(RuntimeError):
     """The hosted reader is selected but the notice has not been accepted."""
 
@@ -113,14 +140,41 @@ def _client():
     return anthropic.Anthropic()
 
 
-def _ask(sentence: str) -> Optional[bool]:
+_context: "tuple[str, str]" = ("", "")
+
+
+def set_context(before: str = "", after: str = "") -> None:
+    """The text around the next sentence(s) to be read (the auditor sets this)."""
+    global _context
+    _context = (before[-600:], after[:300])
+
+
+def current_context() -> "tuple[str, str]":
+    if os.environ.get("COHERENCE_CLAUDE_CONTEXT", "1") == "0":
+        return ("", "")
+    return _context
+
+
+def _message(sentence: str, context: "tuple[str, str]") -> str:
+    before, after = context
+    parts = []
+    if before.strip():
+        parts.append(f"CONTEXT BEFORE:\n{before.strip()}")
+    parts.append(f"SENTENCE:\n{sentence}")
+    if after.strip():
+        parts.append(f"CONTEXT AFTER:\n{after.strip()}")
+    return "\n\n".join(parts) if len(parts) > 1 else f"Sentence:\n{sentence}"
+
+
+def _ask(sentence: str, context: "tuple[str, str]" = ("", "")) -> Optional[bool]:
     model = os.environ.get("COHERENCE_CLAUDE_MODEL", DEFAULT_MODEL)
+    system = SYSTEM if os.environ.get("COHERENCE_CLAUDE_GUIDE", "full") == "short" else GUIDE
     kwargs = dict(
         model=model,
         max_tokens=2048,
-        system=SYSTEM,
+        system=system,
         output_config={"effort": os.environ.get("COHERENCE_CLAUDE_EFFORT", "low")},
-        messages=[{"role": "user", "content": f"Sentence:\n{sentence}"}],
+        messages=[{"role": "user", "content": _message(sentence, context)}],
     )
     client = _client()
     if os.environ.get("COHERENCE_CLAUDE_FALLBACKS", "1") != "0":
@@ -138,12 +192,12 @@ def _ask(sentence: str) -> Optional[bool]:
 
 
 @lru_cache(maxsize=8192)
-def verdict(sentence: str) -> Optional[bool]:
+def verdict(sentence: str, context: "tuple[str, str]" = ("", "")) -> Optional[bool]:
     """True = claim, False = not a claim, None = no answer (network error,
     refusal, odd reply). Raises ConsentRequired before any send without consent."""
     require_consent()
     try:
-        return _ask(sentence)
+        return _ask(sentence, context)
     except ConsentRequired:
         raise
     except Exception as exc:  # network, auth, rate limit: degrade, never crash an audit
